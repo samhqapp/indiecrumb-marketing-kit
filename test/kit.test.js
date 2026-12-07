@@ -113,3 +113,21 @@ test('app picker: the user key reads projects, the pick is saved apart from the 
     assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), {});
   } finally { k.done(); ic.close(); }
 });
+
+test('rules fetch refuses a redirect to another host and cuts the body at 2 MB', async () => {
+  const { channelFetch } = await import('../server/server.js');
+  const ch = { url: 'https://example.com/', rules_url: 'https://example.com/rules' };
+  const lookup = async () => [{ address: '93.184.215.14' }];
+  const hop = (to) => async () => new Response(null, { status: 302, headers: { location: to } });
+  await assert.rejects(channelFetch(ch, { lookup, fetchImpl: hop('https://evil.test/x') })(ch.rules_url), /Not this channel/);
+  await assert.rejects(channelFetch(ch, { lookup, fetchImpl: hop('https://127.0.0.1/') })(ch.rules_url), /Not this channel/);
+  await assert.rejects(channelFetch(ch, { lookup: async () => [{ address: '10.0.0.5' }], fetchImpl: hop('x') })(ch.rules_url), /Not this channel/);
+  await assert.rejects(channelFetch(ch, { lookup, fetchImpl: hop('/again') })(ch.rules_url), /too many/);
+  let sent = 0;
+  const big = new ReadableStream({ pull(c) { sent += 65536; c.enqueue(new Uint8Array(65536).fill(97)); } });
+  const text = await channelFetch(ch, { lookup, fetchImpl: async () => new Response(big) })(ch.rules_url);
+  assert.equal(text.length, 2e6);
+  assert.ok(sent < 2.2e6, 'stops reading soon after 2 MB');
+  const declared = async () => new Response('x', { headers: { 'content-length': '3000000' } });
+  await assert.rejects(channelFetch(ch, { lookup, fetchImpl: declared })(ch.rules_url), /larger than 2 MB/);
+});

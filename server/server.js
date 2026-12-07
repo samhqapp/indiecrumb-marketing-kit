@@ -4,6 +4,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
+import { checkPost } from '../lib/check.js';
+import { accountReady, parseNeeds } from '../lib/accounts.js';
+import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
 
 const ID = /^[a-z0-9-]+$/;
 const KEY = /^ic_uk_[0-9a-f]{48}$/; // IndieCrumb personal API key: "ic_uk_" + 24 random bytes as hex
@@ -69,6 +74,54 @@ function saveProjects(root, map) {
   fs.writeFileSync(projectsFile(root), JSON.stringify(sorted(map), null, 2) + '\n', { mode: 0o600 });
 }
 
+// Fetches only the channel's own pages: the first URL is one the channel lists, every hop (at most 3 redirects)
+// stays https on the channel's site and on a public address. 10 s in all, 2 MB at most.
+const MAX_BYTES = 2e6;
+const siteOf = (u) => { try { return new URL(u).hostname.replace(/^(www|old)\./, ''); } catch { return null; } };
+const privateIp = (ip) => /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)
+  || /^(::1?$|f[cd]|fe[89ab]|::ffff:(127|10|0|169\.254|192\.168)\.)/i.test(ip);
+export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+  const own = new Set([ch.url, ch.submit_url, ch.rules_url, ...[].concat(ch.source || [])].filter(Boolean));
+  const site = siteOf(ch.url);
+  const allowed = async (u) => {
+    if (!site || siteOf(u) !== site || new URL(u).protocol !== 'https:') return false;
+    const host = new URL(u).hostname.replace(/^\[|\]$/g, '');
+    if (host === 'localhost') return false;
+    if (net.isIP(host)) return !privateIp(host);
+    // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
+    const addrs = await lookup(host, { all: true });
+    return addrs.length > 0 && addrs.every((a) => !privateIp(a.address));
+  };
+  return async (start) => {
+    if (!own.has(start)) throw new Error(`Not this channel's own page: ${start}`);
+    const signal = AbortSignal.timeout(10000);
+    let u = start;
+    for (let hop = 0; ; hop++) {
+      if (!(await allowed(u))) throw new Error(`Not this channel's own page: ${u}`);
+      const r = await fetchImpl(u, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit rules check' } });
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
+        await r.body?.cancel();
+        if (hop >= 3) throw new Error('The rules page redirected too many times.');
+        u = new URL(r.headers.get('location'), u).href;
+        continue;
+      }
+      if (!r.ok) throw new Error(`The rules page answered ${r.status}.`);
+      if (+r.headers.get('content-length') > MAX_BYTES) { await r.body?.cancel(); throw new Error('The rules page is larger than 2 MB.'); }
+      const reader = r.body.getReader();
+      const parts = [];
+      let size = 0;
+      while (size < MAX_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        size += value.length;
+      }
+      await reader.cancel();
+      return new TextDecoder().decode(Buffer.concat(parts).subarray(0, MAX_BYTES));
+    }
+  };
+}
+
 export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API }) {
   const appsDir = path.join(root, 'apps');
   const planFile = (app) => path.join(appsDir, app, 'plan.json');
@@ -97,7 +150,7 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       for (const d of names.sort((a, b) => a.name.localeCompare(b.name))) {
         if (d.name.startsWith('.')) continue;
         const full = path.join(dir, d.name);
-        if (d.isDirectory()) { if (depth < 1) walk(full, depth + 1); continue; }
+        if (d.isDirectory()) { if (depth < 2) walk(full, depth + 1); continue; } // crops/<channel>/ is two down
         const type = MIME[path.extname(d.name).toLowerCase()];
         if (!type || !/^(image|video)\//.test(type)) continue;
         const rel = path.relative(base, full);
@@ -106,6 +159,87 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     };
     walk(base, 0);
     return out;
+  }
+
+  // ---------- Kit tools: post checks, account checks, rules recheck, crops ----------
+  const channelById = (id) => channels().find((c) => c.id === id);
+  const accountsFile = path.join(root, 'channels', 'accounts.json');
+
+  // Each ticked channel's post (its own, or the focus post it follows) against that channel's rules.
+  // Images are the crops made for that channel; links are the URLs in the body.
+  function checkApp(app) {
+    const plan = readPlan(app);
+    const rows = plan.channels || {};
+    const focusIds = Object.keys(rows).filter((id) => rows[id].in && rows[id].focus);
+    const assets = listAssets(app);
+    const out = {};
+    for (const [id, r] of Object.entries(rows)) {
+      const ch = channelById(id);
+      if (!r.in || !ch) continue;
+      const src = r.focus ? r : rows[r.follows]?.focus ? rows[r.follows] : rows[focusIds[0]];
+      if (!src?.post) continue;
+      const body = src.post.body || '';
+      const images = assets.filter((a) => a.kind === 'image' && a.size && a.name.startsWith(`crops${path.sep}${id}${path.sep}`)).map((a) => ({ ...a.size, bytes: a.bytes }));
+      out[id] = checkPost({ title: src.post.title || '', body, images, links: body.match(/https?:\/\/[^\s)>\]]+/g) || [] }, ch);
+    }
+    return out;
+  }
+
+  function accounts() {
+    const saved = readJSON(accountsFile, {});
+    return Object.fromEntries(channels().filter((c) => c.account_needs).map((c) => [c.id, { account: saved[c.id] || {}, needs: parseNeeds(c.account_needs), ...accountReady(c, saved[c.id] || {}) }]));
+  }
+  function saveAccount(id, a) {
+    const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? undefined : Math.max(0, Math.round(+v)));
+    const saved = readJSON(accountsFile, {});
+    saved[id] = { karma: num(a.karma), ageDays: num(a.ageDays), emailVerified: typeof a.emailVerified === 'boolean' ? a.emailVerified : undefined };
+    fs.mkdirSync(path.dirname(accountsFile), { recursive: true });
+    fs.writeFileSync(accountsFile, JSON.stringify(sorted(saved), null, 2) + '\n');
+  }
+
+  async function recheckChannel(id) {
+    const ch = channelById(id);
+    if (!ch) return [404, { error: 'unknown channel' }];
+    const dir = path.join(root, 'channels');
+    const had = !!loadState(dir)?.[id]?.hash;
+    let res;
+    try { res = await recheck({ ...ch, rulesDir: dir }, channelFetch(ch)); } catch (e) { return [502, { error: e.name === 'TimeoutError' ? 'The rules page took longer than 10 seconds.' : e.message }]; }
+    // Same page as the last check: the rules in channels.json still hold. A new or changed page waits for "Reviewed".
+    if (had && !res.changed) markReviewed(id, res.hash);
+    return [200, { id, changed: res.changed, first: !had, hash: res.hash, excerpt: res.excerpt }];
+  }
+  // Saves the page hash as the new baseline and moves the channel's checked date to today.
+  function markReviewed(id, hash) {
+    const dir = path.join(root, 'channels');
+    const state = loadState(dir) || {};
+    state[id] = { ...state[id], hash, at: today() };
+    saveState(dir, state);
+    const file = path.join(dir, 'channels.json');
+    const raw = readJSON(file, []);
+    const c = (Array.isArray(raw) ? raw : raw.channels).find((x) => x.id === id);
+    if (c) { c.checked = today(); fs.writeFileSync(file, JSON.stringify(raw, null, 2) + '\n'); }
+  }
+
+  const cropsLib = () => import('../lib/crops.js'); // loads sharp only when crops are used
+  async function cropPlans(app) {
+    const { cropPlan } = await cropsLib();
+    const plan = readPlan(app);
+    return Object.fromEntries(Object.keys(plan.channels || {}).filter((id) => plan.channels[id].in && channelById(id)).map((id) => [id, cropPlan(channelById(id))]));
+  }
+  async function makeCrops(app, { master, channels: ids }) {
+    const base = path.join(appsDir, app, 'assets');
+    const src = path.resolve(base, String(master || ''));
+    if (!src.startsWith(base + path.sep) || path.dirname(src) !== base || !fs.existsSync(src)) return [400, { error: 'Pick an image from the assets folder.' }];
+    const { cropPlan, renderCrops } = await cropsLib();
+    const files = [];
+    for (const id of [].concat(ids || [])) {
+      const ch = ID.test(id) && channelById(id);
+      if (!ch) return [400, { error: `Unknown channel ${id}` }];
+      const out = path.join(base, 'crops', id);
+      fs.mkdirSync(out, { recursive: true });
+      files.push(...(await renderCrops(src, cropPlan(ch), out)).map((f) => path.relative(base, f)));
+    }
+    return [200, { files }];
   }
 
   // Hosted adapter: IndieCrumb reads with the user's personal key (ic_uk_), which reaches only that user's apps.
@@ -210,8 +344,28 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       }
       let m = p.match(/^\/api\/hosted\/today\/([a-z0-9-]+)$/);
       if (m) return send(res, 200, await hostedToday(m[1]));
+      if (p === '/api/accounts') return send(res, 200, accounts());
+      if (p === '/api/recheck') return send(res, 200, { due: dueForRecheck(channels(), new Date(), 30), state: loadState(path.join(root, 'channels')) || {} });
       m = p.match(/^\/api\/assets\/([a-z0-9-]+)$/);
       if (m) return send(res, 200, listAssets(m[1]));
+      if ((m = p.match(/^\/api\/check\/([a-z0-9-]+)$/))) return send(res, 200, checkApp(m[1]));
+      if ((m = p.match(/^\/api\/crops\/([a-z0-9-]+)$/))) {
+        if (req.method === 'POST') { const [code, body] = await makeCrops(m[1], await readBody(req)); return send(res, code, body); }
+        return send(res, 200, await cropPlans(m[1]));
+      }
+      if ((m = p.match(/^\/api\/accounts\/([a-z0-9-]+)$/)) && req.method === 'PUT') {
+        if (!channelById(m[1])) return send(res, 404, { error: 'unknown channel' });
+        saveAccount(m[1], await readBody(req));
+        return send(res, 200, accounts()[m[1]] || {});
+      }
+      if ((m = p.match(/^\/api\/recheck\/([a-z0-9-]+)$/)) && req.method === 'POST') { const [code, body] = await recheckChannel(m[1]); return send(res, code, body); }
+      if ((m = p.match(/^\/api\/recheck\/([a-z0-9-]+)\/reviewed$/)) && req.method === 'POST') {
+        const { hash } = await readBody(req);
+        if (!channelById(m[1])) return send(res, 404, { error: 'unknown channel' });
+        if (!/^[a-f0-9]{64}$/.test(hash || '')) return send(res, 400, { error: 'bad hash' });
+        markReviewed(m[1], hash);
+        return send(res, 200, { ok: true });
+      }
       m = p.match(/^\/api\/plan\/([a-z0-9-]+)$/);
       if (m && req.method === 'GET') return send(res, 200, readPlan(m[1]));
       if (m && req.method === 'PUT') {
