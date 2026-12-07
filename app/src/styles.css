@@ -214,6 +214,7 @@ code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; background: var(--f
 /* sidebar footer */
 .src-icon.letter { display: grid; place-items: center; background: var(--blue); color: #fff; font-size: 11px; font-weight: 600; }
 .side-empty { padding: 4px 8px; color: var(--text2); }
+.src-icon.add { display: grid; place-items: center; color: var(--text2); font-size: 14px; font-weight: 500; }
 .side-foot { border-top: 1px solid var(--hair); padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
 .side-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 0 8px; border-radius: 6px; color: var(--text); text-decoration: none; }
 .side-foot-row.link:hover { background: var(--fill); }

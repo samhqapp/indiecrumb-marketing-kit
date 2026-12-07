@@ -114,6 +114,51 @@ test('app picker: the user key reads projects, the pick is saved apart from the 
   } finally { k.done(); ic.close(); }
 });
 
+async function icMock() {
+  const ic = http.createServer((req, res) => {
+    const json = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (req.headers.authorization !== `Bearer ${KEY}`) return json(401, { error: 'unauthorized' });
+    if (req.url === '/ic/v1/me/projects') return json(200, { projects: [{ org: 'samhq', id: 7, name: 'deckapp', display: 'Deck App' }, { org: 'samhq', id: 8, name: 'other', display: 'Other' }] });
+    return json(404, { error: 'not found' });
+  });
+  await new Promise((ok) => ic.listen(0, '127.0.0.1', ok));
+  const k = await boot(`http://127.0.0.1:${ic.address().port}`);
+  const w = { 'content-type': 'application/json', origin: k.base };
+  await k.req('/api/key', { method: 'PUT', headers: w, body: JSON.stringify({ key: KEY }) });
+  const add = (body) => k.req('/api/apps', { method: 'POST', headers: w, body: JSON.stringify(body) });
+  return { k, add, done: () => { k.done(); ic.close(); } };
+}
+
+test('project list marks which IndieCrumb apps are already local, never sends the key', async () => {
+  const { k, done } = await icMock();
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'other'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'other', 'plan.json'), '{"app":"other","channels":{}}\n');
+    const text = await (await k.req('/api/projects')).text();
+    assert.ok(!text.includes(KEY));
+    assert.deepEqual(JSON.parse(text).projects.map((p) => [p.id, p.local]), [[7, null], [8, 'other']]);
+  } finally { done(); }
+});
+
+test('add app: writes the starter plan and the pick, refuses an existing app, a bad name, a foreign project', async () => {
+  const { k, add, done } = await icMock();
+  try {
+    const r = await add({ project: 7, app: 'deckapp' });
+    assert.equal(r.status, 200);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(k.root, 'apps', 'deckapp', 'plan.json'), 'utf8')), { app: 'deckapp', channels: {}, name: 'Deck App' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(k.root, '.indiecrumb', 'projects.json'), 'utf8')), { deckapp: 7 });
+    assert.deepEqual((await (await k.req('/api/apps')).json()).map((a) => a.name), ['Deck App']);
+    fs.writeFileSync(path.join(k.root, 'apps', 'deckapp', 'plan.json'), '{"app":"deckapp","channels":{"hn":{"in":true}}}\n');
+    assert.equal((await add({ project: 7, app: 'deckapp' })).status, 409);
+    assert.match(fs.readFileSync(path.join(k.root, 'apps', 'deckapp', 'plan.json'), 'utf8'), /"hn"/, 'existing plan untouched');
+    assert.equal((await add({ project: 8, app: '../evil' })).status, 400);
+    assert.equal((await add({ project: 8, app: 'Other App' })).status, 400);
+    assert.equal(fs.existsSync(path.join(k.root, 'evil')), false);
+    assert.equal((await add({ project: 99, app: 'nope' })).status, 404);
+    assert.equal(fs.existsSync(path.join(k.root, 'apps', 'nope')), false);
+  } finally { done(); }
+});
+
 test('rules fetch refuses a redirect to another host and cuts the body at 2 MB', async () => {
   const { channelFetch } = await import('../server/server.js');
   const ch = { url: 'https://example.com/', rules_url: 'https://example.com/rules' };

@@ -66,6 +66,12 @@ function Sidebar() {
             </Link>
           ))}
           {!apps.length && <div className="side-empty">No apps yet.</div>}
+          {apps.length > 0 && (
+            <Link to="/add" className="src-row" activeProps={{ 'data-on': true }}>
+              <span className="src-icon blank add" aria-hidden>+</span>
+              <span className="src-name">Add app</span>
+            </Link>
+          )}
         </nav>
       </Scroll>
       <div className="side-foot">
@@ -206,6 +212,63 @@ function AppView() {
   );
 }
 
+// ---------- Add an app: from the key's IndieCrumb apps, or by the agent ----------
+const appIdOf = (name) => String(name).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+function AddApps({ title }) {
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const { data: state } = useKitState();
+  const { data } = useProjects(!!state?.key);
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState('');
+  const agent = <>Or tell your agent: "Add my app" with its name and website. It makes <code>apps/&lt;app&gt;/plan.json</code> and the app shows up here.</>;
+  if (!state?.key) {
+    return (
+      <div className="empty-big">
+        <h2>{title}</h2>
+        <p>Tell your agent: "Add my app" with its name and website. It makes <code>apps/&lt;app&gt;/plan.json</code> and the app shows up here.</p>
+        <p><Link to="/setup">Connect IndieCrumb</Link> to add your IndieCrumb apps with one click.</p>
+      </div>
+    );
+  }
+  const add = async (p) => {
+    const id = appIdOf(p.name);
+    setBusy(p.id); setErr('');
+    try {
+      await hosted.addApp(p.id, id);
+      await qc.invalidateQueries({ queryKey: ['apps'] });
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      nav({ to: '/app/$appId/$step', params: { appId: id, step: 'channels' } });
+    } catch (x) { setErr(x.message); }
+    setBusy(null);
+  };
+  const list = data?.projects || [];
+  return (
+    <Scroll className="content">
+      <div className="page">
+        <section className="setup">
+          <h2>{title}</h2>
+          <p className="setup-lead">Add one of your IndieCrumb apps. Its plan goes in this folder, and its visits and buys come from IndieCrumb.</p>
+          <div className="group">
+            {!data && <div className="line muted">Loading...</div>}
+            {data && !data.ready && <div className="line muted">{PICK_TEXT[data.reason] || PICK_TEXT.down}</div>}
+            {data?.ready && !list.length && <div className="line muted">Your IndieCrumb account has no apps yet.</div>}
+            {list.map((p) => (
+              <div className="row pick-row" key={p.id}>
+                <span className="ch-name">{p.display || p.name}<span className="muted"> · {p.org}</span></span>
+                {p.local
+                  ? <button type="button" className="btn" onClick={() => nav({ to: '/app/$appId/$step', params: { appId: p.local, step: 'channels' } })}>Open</button>
+                  : <button type="button" className="btn primary" disabled={busy !== null} onClick={() => add(p)}>Add</button>}
+              </div>
+            ))}
+          </div>
+          <p className={err ? 'setup-err' : 'setup-note'}>{err || agent}</p>
+        </section>
+      </div>
+    </Scroll>
+  );
+}
+
 function Index() {
   const { data: state } = useKitState();
   const { data: apps } = useApps();
@@ -215,10 +278,16 @@ function Index() {
   return (
     <main className="main">
       <header className="toolbar"><div className="tb-title"><h1>Marketing</h1></div></header>
-      <div className="empty-big">
-        <h2>No app yet</h2>
-        <p>Tell your agent: "Add my app" with its name and website. It makes <code>apps/&lt;app&gt;/plan.json</code> and the app shows up here.</p>
-      </div>
+      <AddApps title="No app yet" />
+    </main>
+  );
+}
+
+function AddView() {
+  return (
+    <main className="main">
+      <header className="toolbar"><div className="tb-title"><h1>Add app</h1></div></header>
+      <AddApps title="Add an app" />
     </main>
   );
 }
@@ -227,7 +296,8 @@ const rootRoute = createRootRoute({ component: () => (<div className="window"><S
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: Index });
 const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: Setup });
 const appRoute = createRoute({ getParentRoute: () => rootRoute, path: '/app/$appId/$step', component: AppView });
-const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, setupRoute, appRoute]) });
+const addRoute = createRoute({ getParentRoute: () => rootRoute, path: '/add', component: AddView });
+const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, setupRoute, appRoute, addRoute]) });
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

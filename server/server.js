@@ -263,9 +263,27 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     return j.ready ? { ready: true, app: j.app, refs: j.refs || [] } : j;
   }
   // The picker: the user's IndieCrumb apps, each local app, and the saved choice.
+  // Each project's `local` is the local app that reads it (picked, or same id), else null.
   async function projects() {
     const j = await icGet('/ic/v1/me/projects');
-    return { ...j, apps: apps().map(({ id, name }) => ({ id, name })), map: readProjects(root) };
+    const map = readProjects(root);
+    const ids = appIds();
+    const local = (p) => ids.find((id) => map[id] === p.id) || (ids.includes(p.name) ? p.name : null);
+    if (Array.isArray(j.projects)) j.projects = j.projects.map((p) => ({ ...p, local: local(p) }));
+    return { ...j, apps: apps().map(({ id, name }) => ({ id, name })), map };
+  }
+  // Adds a local app from one of the key's IndieCrumb apps: the starter plan from AGENTS.md, plus the pick.
+  async function addApp({ project, app }) {
+    if (!ID.test(String(app || ''))) return [400, { error: 'The app id may use only lowercase letters, digits and dashes.' }];
+    if (fs.existsSync(planFile(app))) return [409, { error: `${app} is already in this folder.` }];
+    const j = await icGet('/ic/v1/me/projects');
+    if (!j.ready) return [502, { error: 'IndieCrumb did not answer. Try again in a minute.' }];
+    const p = (j.projects || []).find((x) => x.id === project);
+    if (!p) return [404, { error: 'That app is not in your IndieCrumb account.' }];
+    fs.mkdirSync(path.dirname(planFile(app)), { recursive: true });
+    fs.writeFileSync(planFile(app), JSON.stringify(sorted({ app, name: p.display || p.name, channels: {} }), null, 2) + '\n', { flag: 'wx' });
+    saveProjects(root, { ...readProjects(root), [app]: p.id });
+    return [200, { id: app }];
   }
 
   const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
@@ -329,6 +347,7 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
         saveKey(root, k);
         return send(res, 200, { key: keyHint(k) });
       }
+      if (p === '/api/apps' && req.method === 'POST') { const [code, body] = await addApp(await readBody(req)); return send(res, code, body); }
       if (p === '/api/apps') return send(res, 200, apps());
       if (p === '/api/due') return send(res, 200, due());
       if (p === '/api/channels') return send(res, 200, channels());
