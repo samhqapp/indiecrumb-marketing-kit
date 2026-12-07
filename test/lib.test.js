@@ -110,6 +110,14 @@ test('rule recheck compares normalized text to the saved baseline', async (t) =>
   assert.notEqual(changed.hash, first.hash);
   assert.equal(loadState(entry.rulesDir)[entry.id].hash, first.hash);
   await assert.rejects(recheck(entry, async () => '<style>body {}</style>'), /no text/);
+  assert.equal((await recheck(entry, async () => '<br/>Rules<img src="x" />')).excerpt, 'Rules');
+});
+
+test('rule recheck stays fast on 2 MB of unclosed tags', async (t) => {
+  const entry = { ...channel('r-macapps'), rulesDir: path.join(tempDir(t), 'channels') };
+  const start = performance.now();
+  await recheck(entry, async () => '<a '.repeat(700_000));
+  assert.ok(performance.now() - start < 1000, `took ${Math.round(performance.now() - start)} ms`);
 });
 
 test('crop plans use the named image sizes and defaults for each channel', () => {
