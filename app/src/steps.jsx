@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useAssets, useChannels, useChecks, useHostedToday, useSavePlan } from './data.js';
-import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
+import { Check, Dot, Field, Menu, Scroll, Section, Star } from './ui.jsx';
 import { AccountBox, CropFactory, Issues, RulesRecheck } from './tools.jsx';
-import { STATUSES, TYPES, assetFits, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
+import { DATED, STATUSES, TYPES, assetFits, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
 
 const remember = (key, init) => { try { return localStorage.getItem(key) ?? init; } catch { return init; } };
 const store = (key, v) => { try { localStorage.setItem(key, v); } catch {} };
@@ -36,13 +36,16 @@ export function ChannelsStep({ app, plan }) {
   return (
     <>
       <div className="filters">
-        <div className="seg small" role="tablist" aria-label="Channel type">
-          {['All', ...TYPES].map((t) => (
-            <button type="button" key={t} role="tab" aria-selected={type === t} className="seg-item" data-on={type === t || undefined} disabled={t !== 'All' && !counts[t]} onClick={() => pick(t)}>
-              <span className="seg-text" data-label={t}>{t}</span>
-            </button>
-          ))}
-        </div>
+        {/* shortcut: sideways scroll until the owner picks the tab overflow look on the options page */}
+        <Scroll axis="x" className="seg-scroll">
+          <div className="seg small" role="tablist" aria-label="Channel type">
+            {['All', ...TYPES].map((t) => (
+              <button type="button" key={t} role="tab" aria-selected={type === t} className="seg-item" data-on={type === t || undefined} disabled={t !== 'All' && !counts[t]} onClick={() => pick(t)}>
+                <span className="seg-text" data-label={t}>{t}</span>
+              </button>
+            ))}
+          </div>
+        </Scroll>
         <input className="field search" type="search" placeholder="Search channels" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {types.map((t) => {
@@ -221,9 +224,9 @@ export function TrackStep({ app, plan }) {
                 <div className="row track-row" key={id}>
                   <span className="ch-name">{ch.name}</span>
                   <Menu label={`Status for ${ch.name}`} value={row.status || 'not-started'} options={statusOpts}
-                    onChange={(v) => save(id, { status: v, posted: v === 'posted' && !row.posted ? new Date().toISOString().slice(0, 10) : row.posted, url: v === 'posted' ? row.url ?? null : row.url })} />
+                    onChange={(v) => save(id, { status: v, posted: DATED.has(v) && !(row.posted || row.date) ? new Date().toISOString().slice(0, 10) : row.posted || row.date, date: undefined, url: v === 'posted' ? row.url ?? null : row.url })} />
                   <Field value={row.url} placeholder="https://" onSave={(v) => save(id, { url: v || null })} />
-                  <label className="date-cell"><span className="m-label">Posted on</span><input className="field date" type="date" value={row.posted || ''} onChange={(e) => save(id, { posted: e.target.value || null })} /></label>
+                  <label className="date-cell"><span className="m-label">Posted on</span><input className="field date" type="date" value={row.posted || row.date || ''} onChange={(e) => save(id, { posted: e.target.value || null })} /></label>
                   <Field value={row.next} placeholder={nextAction({ ...row, next: '' }, ch, f)} onSave={(v) => save(id, { next: v })} />
                   <label className="date-cell"><span className="m-label">Due</span><input className="field date" type="date" value={row.due || ''} onChange={(e) => save(id, { due: e.target.value || undefined })} /></label>
                 </div>

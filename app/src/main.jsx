@@ -49,6 +49,13 @@ function AlertsRow() {
   );
 }
 
+// The app's real icon (plan.json "icon", or the one the server found on the app's site); a letter tile without one.
+function AppIcon({ app, className }) {
+  const [bad, setBad] = useState(false);
+  if (!app.icon || bad) return <span className={`${className} letter`} aria-hidden>{app.name.slice(0, 1).toUpperCase()}</span>;
+  return <img className={className} src={app.icon} alt="" onError={() => setBad(true)} />;
+}
+
 function Sidebar() {
   const { data: apps = [] } = useApps();
   const { data: state } = useKitState();
@@ -60,7 +67,7 @@ function Sidebar() {
         <nav className="src-list">
           {apps.map((a) => (
             <Link key={a.id} to="/app/$appId/$step" params={(p) => ({ appId: a.id, step: p.step || 'channels' })} className="src-row" data-on={a.id === appId || undefined}>
-              <span className="src-icon letter" aria-hidden>{a.name.slice(0, 1).toUpperCase()}</span>
+              <AppIcon key={a.icon} app={a} className="src-icon" />
               <span className="src-name">{a.name}</span>
               <span className="src-count" title={`${a.posted} posted of ${a.total} ticked channels`}>{a.posted}/{a.total}</span>
             </Link>
@@ -179,7 +186,7 @@ function Toolbar({ app, step, plan }) {
   const rows = Object.values(plan?.channels || {}).filter((r) => r.in);
   return (
     <header className="toolbar">
-      <div className="tb-title"><h1>{app?.name || ''}</h1></div>
+      <div className="tb-title">{app && <AppIcon key={app.icon} app={app} className="tb-icon" />}<h1>{app?.name || ''}</h1></div>
       <nav className="seg" aria-label="Steps">
         {STEPS.map((s) => (
           <Link key={s.id} to="/app/$appId/$step" params={{ appId: app?.id || '', step: s.id }} className="seg-item" data-on={s.id === step || undefined}>
@@ -190,7 +197,7 @@ function Toolbar({ app, step, plan }) {
       <div className="tb-read">
         <span>{rows.length} ticked</span><span className="sep">·</span>
         <span>{rows.filter((r) => r.focus).length} focus</span><span className="sep">·</span>
-        <span>{rows.filter((r) => r.status === 'posted').length} posted</span>
+        <span>{rows.filter((r) => r.status === 'posted' || r.status === 'live').length} posted</span>
       </div>
     </header>
   );
