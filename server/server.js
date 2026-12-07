@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { execFile } from 'node:child_process';
 import { checkPost } from '../lib/check.js';
 import { accountReady, parseNeeds } from '../lib/accounts.js';
 import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
@@ -14,7 +15,8 @@ const ID = /^[a-z0-9-]+$/;
 const KEY = /^ic_uk_[0-9a-f]{48}$/; // IndieCrumb personal API key: "ic_uk_" + 24 random bytes as hex
 const IC_API = process.env.INDIECRUMB_API || 'https://crumb.samhq.app';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.webm': 'video/webm', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.ico': 'image/x-icon' };
-const STATUS_DONE = new Set(['posted', 'skipped']);
+const STATUS_DONE = new Set(['posted', 'live', 'rejected', 'skipped']);
+const STATUS_LIVE = new Set(['posted', 'live']);
 
 const readJSON = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -50,20 +52,22 @@ function imageSize(file) {
 
 export function keyHint(key) { return key ? `ic_uk_…${key.slice(-4)}` : null; }
 
-// Saves the key owner-only and keeps it out of git. Never logs it.
-export function saveKey(root, key) {
+// Writes a file in .indiecrumb/ owner-only (folder 0700, file 0600) and keeps the folder out of git.
+function writePrivate(root, name, text) {
   const dir = path.join(root, '.indiecrumb');
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   fs.chmodSync(dir, 0o700);
-  const file = path.join(dir, 'key');
-  fs.writeFileSync(file, key + '\n', { mode: 0o600 });
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, text, { mode: 0o600 });
   fs.chmodSync(file, 0o600); // writeFileSync's mode only applies when it creates the file
   const gi = path.join(root, '.gitignore');
-  const text = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
-  if (!text.split(/\r?\n/).some((l) => l.trim() === '.indiecrumb/' || l.trim() === '.indiecrumb')) {
-    fs.writeFileSync(gi, text + (text && !text.endsWith('\n') ? '\n' : '') + '.indiecrumb/\n');
+  const g = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
+  if (!g.split(/\r?\n/).some((l) => l.trim() === '.indiecrumb/' || l.trim() === '.indiecrumb')) {
+    fs.writeFileSync(gi, g + (g && !g.endsWith('\n') ? '\n' : '') + '.indiecrumb/\n');
   }
 }
+// Saves the key owner-only and keeps it out of git. Never logs it.
+export const saveKey = (root, key) => writePrivate(root, 'key', key + '\n');
 export const readKey = (root) => { try { return fs.readFileSync(path.join(root, '.indiecrumb', 'key'), 'utf8').trim() || null; } catch { return null; } };
 
 // Which IndieCrumb project each local app reads: {"<app>": <project id>}. Beside the key, never in it.
@@ -72,6 +76,55 @@ export const readProjects = (root) => readJSON(projectsFile(root), {});
 function saveProjects(root, map) {
   fs.mkdirSync(path.dirname(projectsFile(root)), { recursive: true, mode: 0o700 });
   fs.writeFileSync(projectsFile(root), JSON.stringify(sorted(map), null, 2) + '\n', { mode: 0o600 });
+}
+
+// ---------- Accounts vault: .indiecrumb/accounts.json, {"<channel id>": {login_url, user, password, notes, main}} ----------
+// Main accounts (the maker's own GitHub, X, YouTube, Instagram, LinkedIn, and a Reddit marked main) open in the
+// default browser for the user; the kit never stores their password.
+const MAIN_HOSTS = new Set(['github.com', 'x.com', 'twitter.com', 'youtube.com', 'instagram.com', 'linkedin.com']);
+export const isMainAccount = (ch, entry) => MAIN_HOSTS.has(siteOf(ch?.url) || '') || entry?.main === true;
+const vaultFile = (root) => path.join(root, '.indiecrumb', 'accounts.json');
+export const readVault = (root) => readJSON(vaultFile(root), {});
+const saveVault = (root, v) => writePrivate(root, 'accounts.json', JSON.stringify(sorted(v), null, 2) + '\n');
+// What the list route sends: never the password, only whether one is saved.
+const vaultView = (ch, e = {}) => ({ login_url: e.login_url || null, user: e.user || null, notes: e.notes || null, main: isMainAccount(ch, e), has_password: !!e.password && !isMainAccount(ch, e) });
+
+// Finds an app icon on its website: apple-touch-icon, then other icon links, then /favicon.ico.
+// https on a public address only, 10 s and 2 MB per file. Returns { buf, ext } or null.
+const ICON_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/x-icon': 'ico', 'image/vnd.microsoft.icon': 'ico' };
+export async function findIcon(site, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+  const get = async (start) => {
+    let u = start;
+    for (let hop = 0; hop < 4; hop++) {
+      const url = new URL(u);
+      if (url.protocol !== 'https:' || url.hostname === 'localhost') return null;
+      const host = url.hostname.replace(/^\[|\]$/g, '');
+      const addrs = net.isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+      if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
+      const r = await fetchImpl(u, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit icon' } });
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { await r.body?.cancel(); u = new URL(r.headers.get('location'), u).href; continue; }
+      if (!r.ok || +r.headers.get('content-length') > MAX_BYTES) { await r.body?.cancel(); return null; }
+      const buf = Buffer.from(await r.arrayBuffer());
+      return buf.length > MAX_BYTES ? null : { buf, type: (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), url: u };
+    }
+    return null;
+  };
+  const tryGet = (u) => get(u).catch(() => null);
+  const page = await tryGet(site);
+  const links = [];
+  if (page && page.type === 'text/html') {
+    for (const tag of page.buf.toString('utf8').match(/<link\b[^>]*>/gi) || []) {
+      const rel = (tag.match(/\brel\s*=\s*["']?([^"'>]+)/i)?.[1] || '').toLowerCase();
+      const href = tag.match(/\bhref\s*=\s*["']?([^"'\s>]+)/i)?.[1];
+      if (href && /\bicon\b/.test(rel)) links.push({ rank: rel.includes('apple-touch-icon') ? 0 : 1, href: new URL(href, page.url).href });
+    }
+  }
+  links.sort((a, b) => a.rank - b.rank);
+  for (const u of [...links.map((l) => l.href), new URL('/favicon.ico', site).href]) {
+    const f = await tryGet(u);
+    if (f && ICON_TYPES[f.type]) return { buf: f.buf, ext: ICON_TYPES[f.type] };
+  }
+  return null;
 }
 
 // Fetches only the channel's own pages: the first URL is one the channel lists, every hop (at most 3 redirects)
@@ -122,7 +175,10 @@ export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}
   };
 }
 
-export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API }) {
+// `open <url>` on macOS opens the user's default browser.
+const openInBrowser = (url) => execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
+
+export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon }) {
   const appsDir = path.join(root, 'apps');
   const planFile = (app) => path.join(appsDir, app, 'plan.json');
   const readPlan = (app) => readJSON(planFile(app), { app, channels: {} });
@@ -133,8 +189,69 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
   const apps = () => appIds().map((id) => {
     const plan = readPlan(id);
     const rows = Object.values(plan.channels || {}).filter((c) => c.in);
-    return { id, name: plan.name || id, total: rows.length, posted: rows.filter((c) => c.status === 'posted').length, due: rows.filter(isDue).length };
+    return { id, name: plan.name || id, icon: /^https:\/\//.test(plan.icon || '') ? plan.icon : `/api/icon/${id}`, total: rows.length, posted: rows.filter((c) => STATUS_LIVE.has(c.status)).length, due: rows.filter(isDue).length };
   });
+
+  // The app icon: plan.json "icon" (a file in apps/<app>/assets/), else assets/icon.<ext>, else found once on the
+  // app's website ("site") and saved as assets/icon.<ext>. A failed search waits 10 minutes before the next try.
+  const iconTries = new Map();
+  async function appIcon(app) {
+    const base = path.join(appsDir, app, 'assets');
+    const plan = readPlan(app);
+    if (plan.icon && !/^https?:/.test(plan.icon)) {
+      const f = path.resolve(base, plan.icon);
+      if (f.startsWith(base + path.sep) && fs.existsSync(f)) return f;
+    }
+    const saved = () => { try { const n = fs.readdirSync(base).find((x) => /^icon\.(png|jpe?g|webp|gif|ico)$/.test(x)); return n && path.join(base, n); } catch { return null; } };
+    if (saved()) return saved();
+    if (!/^https:\/\//.test(plan.site || '')) return null;
+    const last = iconTries.get(app);
+    if (last?.pending) return last.pending; // sidebar and header ask at the same time: one search
+    if (last && Date.now() - last.at < 600000) return null;
+    const pending = iconFinder(plan.site).catch(() => null).then((icon) => {
+      iconTries.set(app, { at: Date.now() });
+      if (!icon || saved()) return saved();
+      fs.mkdirSync(base, { recursive: true });
+      fs.writeFileSync(path.join(base, `icon.${icon.ext}`), icon.buf);
+      return path.join(base, `icon.${icon.ext}`);
+    });
+    iconTries.set(app, { pending });
+    return pending;
+  }
+
+  function vaultList() {
+    const v = readVault(root);
+    const chs = channels();
+    return { accounts: Object.fromEntries(Object.entries(v).map(([id, e]) => [id, vaultView(channelById(id), e)])), main: chs.filter((c) => isMainAccount(c)).map((c) => c.id) };
+  }
+  function vaultSet(id, body) {
+    const ch = channelById(id);
+    const v = readVault(root);
+    const old = v[id] || {};
+    const str = (k) => (body[k] === undefined ? old[k] : String(body[k] ?? '').trim() || undefined);
+    const e = { login_url: str('login_url'), user: str('user'), notes: str('notes'), main: body.main === undefined ? old.main : body.main === true || undefined, password: body.password === undefined ? old.password : String(body.password || '') || undefined };
+    if (e.login_url && !/^https?:\/\//.test(e.login_url)) return [400, { error: 'The login link must start with https://' }];
+    if (isMainAccount(ch, e)) {
+      if (body.password) return [400, { error: 'This is a main account. It opens in your own browser, and the kit never stores its password.' }];
+      delete e.password; // marking an account main drops a saved password
+    }
+    v[id] = JSON.parse(JSON.stringify(e)); // drops undefined fields
+    saveVault(root, v);
+    return [200, vaultView(ch, v[id])];
+  }
+
+  // Per channel: the tracked link (site + ?ref=<channel id>), status, listing URL, date, and IndieCrumb counts.
+  async function track(app) {
+    const plan = readPlan(app);
+    const hosted = await hostedToday(app);
+    const refs = Object.fromEntries((hosted.refs || []).map((r) => [r.ref, r]));
+    const link = (id) => { try { const u = new URL(plan.site); u.searchParams.set('ref', id); return u.href; } catch { return null; } };
+    const items = Object.fromEntries(Object.entries(plan.channels || {}).filter(([, r]) => r.in).map(([id, r]) => [id, {
+      ref: id, link: link(id), status: r.status || 'not-started', url: r.url || null, date: r.posted || r.date || null,
+      visits: refs[id]?.visitors || 0, buys: refs[id]?.buys || 0, paid: refs[id]?.paid || 0,
+    }]));
+    return { site: plan.site || null, counts: hosted.ready ? 'ready' : hosted.reason, items };
+  }
   const due = () => {
     const names = Object.fromEntries(channels().map((c) => [c.id, c.name]));
     return appIds().flatMap((app) => { const p = readPlan(app); return Object.entries(p.channels || {}).filter(([, r]) => isDue(r)).map(([ch, r]) => ({ app, appName: p.name || app, channel: ch, name: names[ch] || ch, due: r.due, next: r.next || null })); });
@@ -363,6 +480,26 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       }
       let m = p.match(/^\/api\/hosted\/today\/([a-z0-9-]+)$/);
       if (m) return send(res, 200, await hostedToday(m[1]));
+      if ((m = p.match(/^\/api\/icon\/([a-z0-9-]+)$/))) {
+        const f = appIds().includes(m[1]) && (await appIcon(m[1]));
+        return f ? serveFile(res, path.dirname(f), path.basename(f)) : send(res, 404, { error: 'no icon' });
+      }
+      if ((m = p.match(/^\/api\/track\/([a-z0-9-]+)$/))) return appIds().includes(m[1]) ? send(res, 200, await track(m[1])) : send(res, 404, { error: 'unknown app' });
+      if (p === '/api/vault') return send(res, 200, vaultList());
+      if ((m = p.match(/^\/api\/vault\/([a-z0-9-]+)(\/reveal|\/open)?$/))) {
+        const ch = channelById(m[1]);
+        if (!ch) return send(res, 404, { error: 'unknown channel' });
+        const e = readVault(root)[m[1]];
+        if (!m[2] && req.method === 'PUT') { const [code, body] = vaultSet(m[1], await readBody(req)); return send(res, code, body); }
+        if (m[2] === '/reveal' && req.method === 'POST') return e?.password && !isMainAccount(ch, e) ? send(res, 200, { password: e.password }) : send(res, 404, { error: 'No password saved for this account.' });
+        if (m[2] === '/open' && req.method === 'POST') {
+          const url = e?.login_url || ch.url;
+          if (!/^https?:\/\//.test(url || '')) return send(res, 400, { error: 'No login link for this account.' });
+          opener(url);
+          return send(res, 200, { opened: url });
+        }
+        return send(res, 405, { error: 'method not allowed' });
+      }
       if (p === '/api/accounts') return send(res, 200, accounts());
       if (p === '/api/recheck') return send(res, 200, { due: dueForRecheck(channels(), new Date(), 30), state: loadState(path.join(root, 'channels')) || {} });
       m = p.match(/^\/api\/assets\/([a-z0-9-]+)$/);

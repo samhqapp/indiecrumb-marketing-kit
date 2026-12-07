@@ -10,11 +10,11 @@ import { create } from '../bin/kit.js';
 
 const KEY = 'ic_uk_' + 'ab12'.repeat(12);
 
-async function boot(icApi) {
+async function boot(icApi, opts = {}) {
   const root = create(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ickit-')), 'deck'));
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'ickit-dist-'));
   fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html>app');
-  const { server, token } = createKitServer({ root, dist, token: 'tok123', icApi });
+  const { server, token } = createKitServer({ root, dist, token: 'tok123', icApi, ...opts });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const { port, address } = server.address();
   const base = `http://127.0.0.1:${port}`;
@@ -175,4 +175,116 @@ test('rules fetch refuses a redirect to another host and cuts the body at 2 MB',
   assert.ok(sent < 2.2e6, 'stops reading soon after 2 MB');
   const declared = async () => new Response('x', { headers: { 'content-length': '3000000' } });
   await assert.rejects(channelFetch(ch, { lookup, fetchImpl: declared })(ch.rules_url), /larger than 2 MB/);
+});
+
+test('accounts vault: 0600 file, no password in the list, reveal on demand, main accounts refuse a password', async () => {
+  const opened = [];
+  const k = await boot(undefined, { opener: (u) => opened.push(u) });
+  try {
+    const w = { 'content-type': 'application/json', origin: k.base };
+    const put = (id, body) => k.req(`/api/vault/${id}`, { method: 'PUT', headers: w, body: JSON.stringify(body) });
+    const r = await put('alternativeto', { login_url: 'https://alternativeto.net/login', user: 'me@example.com', password: 's3cret-pass', notes: 'marketing login' });
+    assert.equal(r.status, 200);
+    assert.ok(!(await r.text()).includes('s3cret-pass'));
+    const file = path.join(k.root, '.indiecrumb', 'accounts.json');
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.equal(fs.statSync(path.dirname(file)).mode & 0o777, 0o700);
+    assert.match(fs.readFileSync(path.join(k.root, '.gitignore'), 'utf8'), /^\.indiecrumb\/$/m);
+    const list = await (await k.req('/api/vault')).text();
+    assert.ok(!list.includes('s3cret-pass'), 'list never holds a password');
+    const j = JSON.parse(list);
+    assert.deepEqual(j.accounts.alternativeto, { login_url: 'https://alternativeto.net/login', user: 'me@example.com', notes: 'marketing login', main: false, has_password: true });
+    assert.ok(['x-twitter', 'linkedin', 'youtube', 'instagram', 'awesome-mac'].every((id) => j.main.includes(id)));
+    assert.ok(!j.main.includes('r-macapps'), 'Reddit is main only when marked');
+    assert.deepEqual(await (await k.req('/api/vault/alternativeto/reveal', { method: 'POST', headers: w, body: '{}' })).json(), { password: 's3cret-pass' });
+    await put('alternativeto', { notes: 'edited' });
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).alternativeto.password, 's3cret-pass', 'an edit without password keeps it');
+    assert.equal((await put('x-twitter', { user: '@me', password: 'nope' })).status, 400);
+    assert.equal((await put('r-macapps', { main: true, password: 'nope' })).status, 400);
+    await put('r-macos', { user: 'marketing_acct', password: 'reddit-pass' });
+    const main = await (await put('r-macos', { main: true })).json();
+    assert.equal(main.main, true);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))['r-macos'].password, undefined, 'marking main drops the password');
+    assert.equal((await k.req('/api/vault/x-twitter/reveal', { method: 'POST', headers: w, body: '{}' })).status, 404);
+    assert.equal((await k.req('/api/vault/x-twitter/open', { method: 'POST', headers: w, body: '{}' })).status, 200);
+    assert.deepEqual(opened, ['https://x.com']);
+    assert.equal((await put('nope-channel', {})).status, 404);
+    assert.equal((await put('alternativeto', { login_url: 'javascript:alert(1)' })).status, 400);
+  } finally { k.done(); }
+});
+
+test('track: tracked link per channel, counts matched by ref, old status and date kept', async () => {
+  const ic = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ app: 'deck', refs: [{ ref: 'alternativeto', visitors: 12, buys: 2, paid: 19.98 }] }));
+  });
+  await new Promise((ok) => ic.listen(0, '127.0.0.1', ok));
+  const k = await boot(`http://127.0.0.1:${ic.address().port}`);
+  try {
+    const w = { 'content-type': 'application/json', origin: k.base };
+    await k.req('/api/key', { method: 'PUT', headers: w, body: JSON.stringify({ key: KEY }) });
+    fs.mkdirSync(path.join(k.root, 'apps', 'deck'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, '.indiecrumb', 'projects.json'), '{"deck":7}');
+    fs.writeFileSync(path.join(k.root, 'apps', 'deck', 'plan.json'), JSON.stringify({ app: 'deck', site: 'https://deck.example/?lang=en', channels: {
+      alternativeto: { in: true, status: 'live', url: 'https://alternativeto.net/software/deck/', posted: '2026-12-01' },
+      downloadcrew: { in: true, status: 'submitted', date: '2026-12-07' },
+      off: { in: false },
+    } }));
+    const t = await (await k.req('/api/track/deck')).json();
+    assert.equal(t.counts, 'ready');
+    assert.deepEqual(Object.keys(t.items), ['alternativeto', 'downloadcrew']);
+    assert.deepEqual(t.items.alternativeto, { ref: 'alternativeto', link: 'https://deck.example/?lang=en&ref=alternativeto', status: 'live', url: 'https://alternativeto.net/software/deck/', date: '2026-12-01', visits: 12, buys: 2, paid: 19.98 });
+    assert.equal(t.items.downloadcrew.date, '2026-12-07', 'the older "date" field still reads');
+    assert.equal(t.items.downloadcrew.visits, 0);
+    assert.equal((await (await k.req('/api/apps')).json())[0].posted, 1, 'live counts as posted');
+    assert.equal((await k.req('/api/track/nope')).status, 404);
+  } finally { k.done(); ic.close(); }
+});
+
+test('app icon: plan file first, else found once on the site and saved', async () => {
+  let finds = 0;
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  const k = await boot(undefined, { iconFinder: async (site) => { finds++; assert.equal(site, 'https://deck.example/'); return { buf: png, ext: 'png' }; } });
+  try {
+    const dir = path.join(k.root, 'apps', 'deck');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ app: 'deck', site: 'https://deck.example/', channels: {} }));
+    const [a, b] = await Promise.all([k.req('/api/icon/deck'), k.req('/api/icon/deck')]);
+    assert.deepEqual([a.status, b.status], [200, 200]);
+    assert.equal(a.headers.get('content-type'), 'image/png');
+    assert.equal(finds, 1, 'one search for two asks');
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'assets', 'icon.png')), png);
+    await k.req('/api/icon/deck');
+    assert.equal(finds, 1, 'saved file is used after');
+    fs.writeFileSync(path.join(dir, 'assets', 'mine.webp'), 'RIFF');
+    fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ app: 'deck', icon: 'mine.webp', channels: {} }));
+    assert.equal((await k.req('/api/icon/deck')).headers.get('content-type'), 'image/webp');
+    fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ app: 'deck', icon: '../../../etc/passwd', channels: {} }));
+    assert.equal((await k.req('/api/icon/deck')).headers.get('content-type'), 'image/png', 'a path outside assets is ignored');
+  } finally { k.done(); }
+});
+
+test('findIcon: apple-touch-icon first, public https only', async () => {
+  const { findIcon } = await import('../server/server.js');
+  const lookup = async () => [{ address: '93.184.215.14' }];
+  const pages = {
+    'https://deck.example/': new Response('<link rel="icon" href="/fav.png"><link rel="apple-touch-icon" sizes="180x180" href="/touch.png">', { headers: { 'content-type': 'text/html' } }),
+    'https://deck.example/touch.png': new Response('PNG', { headers: { 'content-type': 'image/png' } }),
+  };
+  const got = [];
+  const fetchImpl = async (u) => { got.push(u); return pages[u] || new Response('', { status: 404 }); };
+  const icon = await findIcon('https://deck.example/', { lookup, fetchImpl });
+  assert.equal(icon.ext, 'png');
+  assert.deepEqual(got, ['https://deck.example/', 'https://deck.example/touch.png']);
+  assert.equal(await findIcon('https://deck.example/', { lookup: async () => [{ address: '10.0.0.2' }], fetchImpl }), null);
+  assert.equal(await findIcon('http://deck.example/', { lookup, fetchImpl }), null);
+});
+
+test('overlay scroll knob stays inside its bar at the end', async () => {
+  const { knobBox, BAR_INSET } = await import('../app/src/knob.js');
+  for (const [view, full] of [[1116, 6151], [1116, 1170], [752, 786]]) {
+    const { size, pos } = knobBox(view, full, full - view);
+    assert.ok(pos + size <= view - BAR_INSET + 1e-9, `knob ends at ${pos + size}, bar ends at ${view - BAR_INSET}`);
+  }
+  assert.deepEqual(knobBox(500, 500, 0), { size: 0, pos: 0 });
 });

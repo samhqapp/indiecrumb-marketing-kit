@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BAR_INSET, knobBox } from './knob.js';
 
 // Scroll area: native bar hidden, thin overlay knob (shows on scroll or hover, fades after 1.2 s),
 // 20 px fade at every edge that has more content (mask, so it follows any background).
@@ -16,8 +17,7 @@ export function Scroll({ className = '', axis = 'y', children, ...rest }) {
     const full = x ? el.scrollWidth : el.scrollHeight;
     const at = x ? el.scrollLeft : el.scrollTop;
     const over = full > view + 1;
-    const size = over ? Math.max(48, (view / full) * view) : 0;
-    const pos = over ? (at / (full - view)) * (view - size) : 0;
+    const { size, pos } = knobBox(view, full, at);
     setState((s) => ({ show: show ?? s.show, start: over && at > 1, end: over && at < full - view - 1, size, pos }));
   };
   const flash = () => {
@@ -42,7 +42,7 @@ export function Scroll({ className = '', axis = 'y', children, ...rest }) {
     const from = x ? el.scrollLeft : el.scrollTop;
     const view = x ? el.clientWidth : el.clientHeight;
     const full = x ? el.scrollWidth : el.scrollHeight;
-    const k = (full - view) / (view - state.size);
+    const k = (full - view) / (view - BAR_INSET - state.size);
     knob.current.dataset.drag = '1';
     const move = (ev) => { const d = ((x ? ev.clientX : ev.clientY) - start) * k; if (x) el.scrollLeft = from + d; else el.scrollTop = from + d; };
     const up = () => { delete knob.current.dataset.drag; removeEventListener('pointermove', move); removeEventListener('pointerup', up); flash(); };

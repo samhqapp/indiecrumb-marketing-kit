@@ -4,9 +4,15 @@ export const STATUSES = [
   { id: 'not-started', label: 'Not started', color: 'var(--gray)' },
   { id: 'draft', label: 'Draft', color: 'var(--orange)' },
   { id: 'previewed', label: 'Previewed', color: 'var(--blue)' },
+  { id: 'signed-up', label: 'Signed up', color: 'var(--blue)', hollow: true },
+  { id: 'submitted', label: 'Submitted', color: 'var(--orange)', hollow: true },
   { id: 'posted', label: 'Posted', color: 'var(--green)' },
+  { id: 'live', label: 'Live', color: 'var(--green)' },
+  { id: 'rejected', label: 'Rejected', color: 'var(--red)' },
   { id: 'skipped', label: 'Skipped', color: 'var(--gray)', hollow: true },
 ];
+// Statuses that set the date when picked: the day it was sent or went live.
+export const DATED = new Set(['submitted', 'posted', 'live']);
 export const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0];
 // Free directories first: permanent links, low risk. Then communities, launches, press.
 export const TYPES = ['Directory', 'Reddit', 'Launch', 'Forum', 'Community', 'GitHub', 'Social', 'Publication', 'Blog', 'Newsletter', 'Design'];
@@ -77,7 +83,10 @@ export function nextAction(row, ch, focusName) {
     case 'draft': return 'Read the draft';
     case 'previewed': return 'You click Post';
     case 'posted': return row.url ? 'Answer the comments' : 'Add the post link';
-    case 'skipped': return '';
+    case 'signed-up': return 'Submit the listing';
+    case 'submitted': return 'Wait for the review';
+    case 'live': return row.url ? 'Check the listing' : 'Add the listing link';
+    case 'rejected': case 'skipped': return '';
     default: return row.focus ? 'Write the post' : focusName ? `Adapt the ${focusName} post` : 'Pick a focus post to follow';
   }
 }
