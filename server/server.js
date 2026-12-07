@@ -4,6 +4,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { checkPost } from '../lib/check.js';
+import { accountReady, parseNeeds } from '../lib/accounts.js';
+import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
 
 const ID = /^[a-z0-9-]+$/;
 const KEY = /^ic_uk_[0-9a-f]{48}$/; // IndieCrumb personal API key: "ic_uk_" + 24 random bytes as hex
@@ -97,7 +100,7 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       for (const d of names.sort((a, b) => a.name.localeCompare(b.name))) {
         if (d.name.startsWith('.')) continue;
         const full = path.join(dir, d.name);
-        if (d.isDirectory()) { if (depth < 1) walk(full, depth + 1); continue; }
+        if (d.isDirectory()) { if (depth < 2) walk(full, depth + 1); continue; } // crops/<channel>/ is two down
         const type = MIME[path.extname(d.name).toLowerCase()];
         if (!type || !/^(image|video)\//.test(type)) continue;
         const rel = path.relative(base, full);
@@ -106,6 +109,98 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     };
     walk(base, 0);
     return out;
+  }
+
+  // ---------- Kit tools: post checks, account checks, rules recheck, crops ----------
+  const channelById = (id) => channels().find((c) => c.id === id);
+  const accountsFile = path.join(root, 'channels', 'accounts.json');
+
+  // Each ticked channel's post (its own, or the focus post it follows) against that channel's rules.
+  // Images are the crops made for that channel; links are the URLs in the body.
+  function checkApp(app) {
+    const plan = readPlan(app);
+    const rows = plan.channels || {};
+    const focusIds = Object.keys(rows).filter((id) => rows[id].in && rows[id].focus);
+    const assets = listAssets(app);
+    const out = {};
+    for (const [id, r] of Object.entries(rows)) {
+      const ch = channelById(id);
+      if (!r.in || !ch) continue;
+      const src = r.focus ? r : rows[r.follows]?.focus ? rows[r.follows] : rows[focusIds[0]];
+      if (!src?.post) continue;
+      const body = src.post.body || '';
+      const images = assets.filter((a) => a.kind === 'image' && a.size && a.name.startsWith(`crops${path.sep}${id}${path.sep}`)).map((a) => ({ ...a.size, bytes: a.bytes }));
+      out[id] = checkPost({ title: src.post.title || '', body, images, links: body.match(/https?:\/\/[^\s)>\]]+/g) || [] }, ch);
+    }
+    return out;
+  }
+
+  function accounts() {
+    const saved = readJSON(accountsFile, {});
+    return Object.fromEntries(channels().filter((c) => c.account_needs).map((c) => [c.id, { account: saved[c.id] || {}, needs: parseNeeds(c.account_needs), ...accountReady(c, saved[c.id] || {}) }]));
+  }
+  function saveAccount(id, a) {
+    const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? undefined : Math.max(0, Math.round(+v)));
+    const saved = readJSON(accountsFile, {});
+    saved[id] = { karma: num(a.karma), ageDays: num(a.ageDays), emailVerified: typeof a.emailVerified === 'boolean' ? a.emailVerified : undefined };
+    fs.mkdirSync(path.dirname(accountsFile), { recursive: true });
+    fs.writeFileSync(accountsFile, JSON.stringify(sorted(saved), null, 2) + '\n');
+  }
+
+  // Fetches only the channel's own pages (its url or a source on the same site), 10 s, 2 MB at most.
+  const siteOf = (u) => { try { return new URL(u).hostname.replace(/^(www|old)\./, ''); } catch { return null; } };
+  function channelFetch(ch) {
+    const own = new Set([ch.url, ch.submit_url, ch.rules_url, ...[].concat(ch.source || [])].filter(Boolean));
+    const site = siteOf(ch.url);
+    return async (u) => {
+      if (!own.has(u) || !site || siteOf(u) !== site || !/^https:/.test(u)) throw new Error(`Not this channel's own page: ${u}`);
+      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit rules check' }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error(`The rules page answered ${r.status}.`);
+      const text = await r.text();
+      return text.slice(0, 2e6);
+    };
+  }
+  async function recheckChannel(id) {
+    const ch = channelById(id);
+    if (!ch) return [404, { error: 'unknown channel' }];
+    const dir = path.join(root, 'channels');
+    const had = !!loadState(dir)?.[id]?.hash;
+    let res;
+    try { res = await recheck({ ...ch, rulesDir: dir }, channelFetch(ch)); } catch (e) { return [502, { error: e.name === 'TimeoutError' ? 'The rules page took longer than 10 seconds.' : e.message }]; }
+    const state = loadState(dir) || {};
+    state[id] = { ...state[id], hash: res.hash, at: today() };
+    saveState(dir, state);
+    // Same page as the last check: the rules in channels.json still hold, so the checked date moves to today.
+    if (had && !res.changed) {
+      const file = path.join(root, 'channels', 'channels.json');
+      const raw = readJSON(file, []);
+      const list = Array.isArray(raw) ? raw : raw.channels;
+      const c = list.find((x) => x.id === id);
+      if (c) { c.checked = today(); fs.writeFileSync(file, JSON.stringify(raw, null, 2) + '\n'); }
+    }
+    return [200, { id, changed: res.changed, first: !had, excerpt: res.excerpt }];
+  }
+
+  const cropsLib = () => import('../lib/crops.js'); // loads sharp only when crops are used
+  async function cropPlans(app) {
+    const { cropPlan } = await cropsLib();
+    const plan = readPlan(app);
+    return Object.fromEntries(Object.keys(plan.channels || {}).filter((id) => plan.channels[id].in && channelById(id)).map((id) => [id, cropPlan(channelById(id))]));
+  }
+  async function makeCrops(app, { master, channels: ids }) {
+    const base = path.join(appsDir, app, 'assets');
+    const src = path.resolve(base, String(master || ''));
+    if (!src.startsWith(base + path.sep) || path.dirname(src) !== base || !fs.existsSync(src)) return [400, { error: 'Pick an image from the assets folder.' }];
+    const { cropPlan, renderCrops } = await cropsLib();
+    const files = [];
+    for (const id of [].concat(ids || [])) {
+      const ch = ID.test(id) && channelById(id);
+      if (!ch) return [400, { error: `Unknown channel ${id}` }];
+      const out = path.join(base, 'crops', id);
+      fs.mkdirSync(out, { recursive: true });
+      files.push(...(await renderCrops(src, cropPlan(ch), out)).map((f) => path.relative(base, f)));
+    }
+    return [200, { files }];
   }
 
   // Hosted adapter: IndieCrumb reads with the user's personal key (ic_uk_), which reaches only that user's apps.
@@ -210,8 +305,21 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       }
       let m = p.match(/^\/api\/hosted\/today\/([a-z0-9-]+)$/);
       if (m) return send(res, 200, await hostedToday(m[1]));
+      if (p === '/api/accounts') return send(res, 200, accounts());
+      if (p === '/api/recheck') return send(res, 200, { due: dueForRecheck(channels(), new Date(), 30), state: loadState(path.join(root, 'channels')) || {} });
       m = p.match(/^\/api\/assets\/([a-z0-9-]+)$/);
       if (m) return send(res, 200, listAssets(m[1]));
+      if ((m = p.match(/^\/api\/check\/([a-z0-9-]+)$/))) return send(res, 200, checkApp(m[1]));
+      if ((m = p.match(/^\/api\/crops\/([a-z0-9-]+)$/))) {
+        if (req.method === 'POST') { const [code, body] = await makeCrops(m[1], await readBody(req)); return send(res, code, body); }
+        return send(res, 200, await cropPlans(m[1]));
+      }
+      if ((m = p.match(/^\/api\/accounts\/([a-z0-9-]+)$/)) && req.method === 'PUT') {
+        if (!channelById(m[1])) return send(res, 404, { error: 'unknown channel' });
+        saveAccount(m[1], await readBody(req));
+        return send(res, 200, accounts()[m[1]] || {});
+      }
+      if ((m = p.match(/^\/api\/recheck\/([a-z0-9-]+)$/)) && req.method === 'POST') { const [code, body] = await recheckChannel(m[1]); return send(res, code, body); }
       m = p.match(/^\/api\/plan\/([a-z0-9-]+)$/);
       if (m && req.method === 'GET') return send(res, 200, readPlan(m[1]));
       if (m && req.method === 'PUT') {

@@ -5,6 +5,7 @@ import { createRootRoute, createRoute, createRouter, Link, Navigate, Outlet, Rou
 import { hosted, local, useApps, useKitState, usePlan, useProjects } from './data.js';
 import { Menu, Scroll } from './ui.jsx';
 import { ChannelsStep, PlanStep, TrackStep, AssetsStep } from './steps.jsx';
+import { GalleryStep } from './tools.jsx';
 import './styles.css';
 
 const STEPS = [
@@ -12,6 +13,7 @@ const STEPS = [
   { id: 'plan', n: '2', label: 'Plan' },
   { id: 'track', n: '3', label: 'Track' },
   { id: 'assets', n: '', label: 'Assets' },
+  { id: 'gallery', n: '', label: 'Gallery' },
 ];
 const IC_KEYS = 'https://indiecrumb.samhq.app/dash/account';
 const remember = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -193,7 +195,7 @@ function AppView() {
   const { data: apps = [] } = useApps();
   const { data: plan } = usePlan(appId);
   const app = apps.find((a) => a.id === appId);
-  const View = { channels: ChannelsStep, plan: PlanStep, track: TrackStep, assets: AssetsStep }[step] || ChannelsStep;
+  const View = { channels: ChannelsStep, plan: PlanStep, track: TrackStep, assets: AssetsStep, gallery: GalleryStep }[step] || ChannelsStep;
   return (
     <main className="main">
       <Toolbar app={app} step={step} plan={plan} />

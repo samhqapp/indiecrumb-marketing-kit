@@ -16,6 +16,13 @@ export const local = {
   assets: (app) => getJSON(`/api/assets/${app}`),
   plan: (app) => getJSON(`/api/plan/${app}`),
   savePlan: (app, plan) => sendJSON('PUT', `/api/plan/${app}`, plan),
+  checks: (app) => getJSON(`/api/check/${app}`),
+  accounts: () => getJSON('/api/accounts'),
+  saveAccount: (id, a) => sendJSON('PUT', `/api/accounts/${id}`, a),
+  recheckList: () => getJSON('/api/recheck'),
+  recheck: (id) => sendJSON('POST', `/api/recheck/${id}`, {}),
+  cropPlans: (app) => getJSON(`/api/crops/${app}`),
+  makeCrops: (app, body) => sendJSON('POST', `/api/crops/${app}`, body),
 };
 
 export const hosted = {
@@ -31,6 +38,11 @@ export const useAssets = (app) => useQuery({ queryKey: ['assets', app], queryFn:
 export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app });
 export const useHostedToday = (app) => useQuery({ queryKey: ['hosted-today', app], queryFn: () => hosted.today(app), enabled: !!app, staleTime: 60000 });
 export const useProjects = (on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });
+// Under ['plan', app] so every plan save re-runs the checks.
+export const useChecks = (app) => useQuery({ queryKey: ['plan', app, 'checks'], queryFn: () => local.checks(app), enabled: !!app });
+export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: local.accounts });
+export const useRecheckList = () => useQuery({ queryKey: ['recheck'], queryFn: local.recheckList });
+export const useCropPlans = (app) => useQuery({ queryKey: ['plan', app, 'crops'], queryFn: () => local.cropPlans(app) });
 
 // Drop empty fields so plan.json stays small; url and posted keep an explicit null.
 const clean = (row) => Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== undefined && v !== '' && v !== false && !(v === null && k !== 'url' && k !== 'posted')));

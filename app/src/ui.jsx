@@ -65,7 +65,14 @@ export function Scroll({ className = '', axis = 'y', children, ...rest }) {
   );
 }
 
-export const Dot = ({ color, hollow }) => <span className="dot" style={hollow ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: color }} />;
+export const Section = ({ title, note, children, tone }) => (
+  <section className="section" data-tone={tone}>
+    <header className="sec-head"><h2>{title}</h2>{note && <span className="sec-note">{note}</span>}</header>
+    {children}
+  </section>
+);
+
+export const Dot =({ color, hollow }) => <span className="dot" style={hollow ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: color }} />;
 
 export function Check({ on, onChange, label }) {
   return (

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAssets, useChannels, useHostedToday, useSavePlan } from './data.js';
-import { Check, Dot, Field, Menu, Star, kb } from './ui.jsx';
+import { useAssets, useChannels, useChecks, useHostedToday, useSavePlan } from './data.js';
+import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
+import { AccountBox, CropFactory, Issues, RulesRecheck } from './tools.jsx';
 import { STATUSES, TYPES, assetFits, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
 
 const remember = (key, init) => { try { return localStorage.getItem(key) ?? init; } catch { return init; } };
@@ -15,14 +16,11 @@ function useJoined(plan) {
   return { channels, byId, rows, focus: rows.filter((r) => r.row.focus) };
 }
 
+// A channel's fit looks at the originals plus its own crops, never another channel's.
+const ownAssets = (list, id) => list.filter((a) => !a.name.startsWith('crops/') || a.name.startsWith(`crops/${id}/`));
+
 const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; } };
 
-const Section = ({ title, note, children, tone }) => (
-  <section className="section" data-tone={tone}>
-    <header className="sec-head"><h2>{title}</h2>{note && <span className="sec-note">{note}</span>}</header>
-    {children}
-  </section>
-);
 
 // ---------- Step 1: pick channels ----------
 export function ChannelsStep({ app, plan }) {
@@ -80,7 +78,13 @@ export function ChannelsStep({ app, plan }) {
 
 // ---------- Step 2: plan ----------
 // The agent fills the form there; the user clicks Submit.
-const SubmitLink = ({ ch }) => (/^(https?:|mailto:)/.test(ch.submit_url || '') ? <a className="btn" href={ch.submit_url} target="_blank" rel="noreferrer">Submit page</a> : null);
+// Closed while the post check has errors.
+const SubmitLink = ({ ch, issues }) => {
+  if (!/^(https?:|mailto:)/.test(ch.submit_url || '')) return null;
+  const errors = (issues || []).filter((i) => i.level === 'error').length;
+  if (errors) return <button type="button" className="btn" disabled title={`Fix the ${errors === 1 ? 'red item' : `${errors} red items`} first`}>Submit page</button>;
+  return <a className="btn" href={ch.submit_url} target="_blank" rel="noreferrer">Submit page</a>;
+};
 
 const Lines = ({ items }) => items.length ? <ul className="lines">{items.map((t) => <li key={t}>{t}</li>)}</ul> : null;
 
@@ -100,6 +104,7 @@ function StatusLabel({ status }) {
 export function PlanStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
   const { data: assets = [] } = useAssets(app);
+  const { data: checks = {} } = useChecks(app);
   const save = useSavePlan(app);
   const followers = rows.filter((r) => !r.row.focus);
   const focusOpts = focus.map((f) => ({ id: f.id, label: f.ch.name }));
@@ -114,13 +119,15 @@ export function PlanStep({ app, plan }) {
               <span className="ch-name">{ch.name}</span>
               <StatusLabel status={row.status} />
               <span className="grow" />
-              <SubmitLink ch={ch} />
+              <SubmitLink ch={ch} issues={checks[id]} />
             </div>
             <div className="form">
               <label className="form-row"><span>Title</span><Field value={row.post?.title} placeholder={ch.title_format || 'Post title'} onSave={(v) => save(id, { post: { ...row.post, title: v || undefined } })} /></label>
               <label className="form-row top"><span>Body</span><Field multiline rows={6} value={row.post?.body} placeholder="Post text" onSave={(v) => save(id, { post: { ...row.post, body: v || undefined } })} /></label>
             </div>
-            <Lines items={[...reminders(ch), ...assetFits(ch, assets).map(fitText)]} />
+            <Issues items={checks[id]} />
+            <AccountBox ch={ch} />
+            <Lines items={[...reminders(ch), ...assetFits(ch, ownAssets(assets, id)).map(fitText)]} />
           </div>
         ))}
       </Section>
@@ -140,9 +147,11 @@ export function PlanStep({ app, plan }) {
                     <Menu label="Follows which focus post" value={follows} options={focusOpts} onChange={(v) => save(id, { follows: v })} />
                   </>
                 ) : <span className="muted">No focus post yet</span>}
-                <SubmitLink ch={ch} />
+                <SubmitLink ch={ch} issues={checks[id]} />
               </div>
-              <Lines items={[...reminders(ch), ...assetFits(ch, assets).map(fitText)]} />
+              <Issues items={checks[id]} />
+              <AccountBox ch={ch} />
+              <Lines items={[...reminders(ch), ...assetFits(ch, ownAssets(assets, id)).map(fitText)]} />
             </div>
           );
         })}
@@ -186,7 +195,8 @@ function Counts({ app }) {
 export function TrackStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
   const save = useSavePlan(app);
-  const attention = rows.flatMap(({ ch, row }) => row.status === 'skipped' ? [] : warnings(ch, row).map((w) => `${ch.name}: ${w}`));
+  // Rule-age warnings live in "Rules to recheck" below, with a button.
+  const attention = rows.flatMap(({ ch, row }) => row.status === 'skipped' ? [] : warnings(ch, row).filter((w) => !w.startsWith('Rules ')).map((w) => `${ch.name}: ${w}`));
   const statusOpts = STATUSES.map((s) => ({ id: s.id, label: s.label, color: s.color, hollow: s.hollow }));
 
   return (
@@ -197,6 +207,7 @@ export function TrackStep({ app, plan }) {
           <div className="group tinted">{attention.map((t) => <div className="line" key={t}>{t}</div>)}</div>
         </Section>
       )}
+      <RulesRecheck rows={rows} />
       <Section title="Channels" note={`${rows.length} ticked`}>
         {!rows.length && <div className="group"><div className="line muted">Tick channels in step 1 first.</div></div>}
         {rows.length > 0 && (
@@ -228,27 +239,14 @@ export function TrackStep({ app, plan }) {
 // ---------- Assets ----------
 export function AssetsStep({ app, plan }) {
   const { rows } = useJoined(plan);
-  const { data: assets, isLoading } = useAssets(app);
+  const { data: assets } = useAssets(app);
   const list = assets || [];
-  const fits = rows.flatMap(({ id, ch }) => assetFits(ch, list).map((f, i) => ({ key: `${id}-${i}`, ch, f })));
+  const fits = rows.flatMap(({ id, ch }) => assetFits(ch, ownAssets(list, id)).map((f, i) => ({ key: `${id}-${i}`, ch, f })));
   const tone = { fits: 'var(--green)', resize: 'var(--blue)', crop: 'var(--orange)', none: 'var(--gray)' };
 
   return (
     <>
-      <Section title="Files" note={`apps/${app}/assets/`}>
-        {!isLoading && !list.length && <div className="group"><div className="line muted">No files in apps/{app}/assets/ yet. Put screenshots and videos there.</div></div>}
-        <div className="thumbs">
-          {list.map((a) => (
-            <a className="thumb" key={a.name} href={a.url} target="_blank" rel="noreferrer">
-              <div className="thumb-img">{a.kind === 'image' ? <img src={a.url} alt="" loading="lazy" /> : <video src={a.url} muted preload="metadata" />}</div>
-              <div className="thumb-cap">
-                <span className="thumb-name" title={a.name}>{a.name}</span>
-                <span className="thumb-meta">{a.size ? `${a.size.w}x${a.size.h}` : a.kind}<span className="sep">·</span>{kb(a.bytes)}</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      </Section>
+      <CropFactory app={app} rows={rows} />
       <Section title="Fit per channel" note="Which file each ticked channel gets">
         {!fits.length && <div className="group"><div className="line muted">Tick channels in step 1 to see the sizes they need.</div></div>}
         {fits.length > 0 && (
