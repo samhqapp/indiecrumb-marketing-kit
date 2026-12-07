@@ -13,6 +13,7 @@ apps/<app>/assets/       images and videos for that app (the dashboard lists the
 posts/<app>/<channel>.md long post drafts (title on the first line, then the body)
 .indiecrumb/key          the user's IndieCrumb API key. Never read it, print it, copy it, or commit it.
 .indiecrumb/projects.json which IndieCrumb app each app reads (set in the dashboard's setup card)
+.indiecrumb/accounts.json the user's marketing logins per channel (see "Log in to a channel")
 ```
 
 ## Start
@@ -25,7 +26,9 @@ When the user says "start":
 3. On the first run the dashboard shows a setup card for the IndieCrumb key. Tell the user to follow the
    card. The user pastes the key into the card; never ask for the key in chat and never type it yourself.
 4. If the user has no app yet, ask for the app's name and its website, then make `apps/<id>/plan.json`:
-   `{ "app": "<id>", "name": "<App Name>", "channels": {} }`. The id is lowercase letters, digits and dashes.
+   `{ "app": "<id>", "name": "<App Name>", "site": "https://<website>/", "channels": {} }`. The id is
+   lowercase letters, digits and dashes. The dashboard finds the app icon on `site` (or set `"icon"` to a file
+   in `apps/<id>/assets/`) and builds each channel's tracked link from it: `<site>?ref=<channel id>`.
 
 ## Pick channels
 
@@ -50,6 +53,20 @@ When the user says "start":
 5. After the user posts, set the row's status to `posted`, the post link, and the posted date. Set `due` to
    the day of the next step (for example "answer comments" tomorrow). The dashboard sends a desktop alert
    on that day while it is open.
+6. Directories go `signed-up`, `submitted`, then `live` (or `rejected`). Put the listing page in `url` and
+   the day it was sent or went live in `posted`. Every link you post or submit is the tracked link.
+
+## Log in to a channel
+
+`.indiecrumb/accounts.json` holds one entry per channel id: `login_url`, `user`, `password`, `notes`, and
+`main`. The user fills it in the dashboard. Only this folder's owner can read the file; git ignores it.
+
+- Read the entry for the channel only when you must log in. Never print, copy, log, or commit a password.
+- Normal (marketing) accounts: log in with your own browser tool, using `login_url`, `user`, and `password`.
+- Main accounts (`main: true`, and always GitHub, X/Twitter, YouTube, Instagram, LinkedIn): never log in.
+  They have no saved password. Run `open <login_url or the channel url>` (macOS opens the user's default
+  browser), tell the user what to do there, and wait. Reddit is main only when the user marks it so; use the
+  separate marketing Reddit account for everything else.
 
 ## Browser
 
@@ -68,9 +85,10 @@ does in one line, give the download link, and wait while the user installs it an
 ## Plan file shape
 
 ```json
-{ "app": "myapp", "name": "My App", "channels": { "r-macapps": {
+{ "app": "myapp", "name": "My App", "site": "https://myapp.example/", "icon": "icon.png",
+  "channels": { "r-macapps": {
   "in": true, "focus": true, "follows": "<focus channel id>",
-  "status": "not-started|draft|previewed|posted|skipped",
+  "status": "not-started|draft|previewed|signed-up|submitted|posted|live|rejected|skipped",
   "url": null, "posted": "YYYY-MM-DD", "due": "YYYY-MM-DD", "next": "free text",
   "post": { "title": "", "body": "" } } } }
 ```
