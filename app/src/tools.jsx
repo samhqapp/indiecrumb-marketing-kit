@@ -80,15 +80,17 @@ export function RulesRecheck({ rows }) {
   const [res, setRes] = useState({});
   const due = rows.filter((r) => data?.due?.includes(r.id) || res[r.id]);
   if (!due.length) return null;
-  const run = async (id) => {
-    setRes((s) => ({ ...s, [id]: { busy: true } }));
+  const step = async (id, call, busy) => {
+    setRes((s) => ({ ...s, [id]: { ...s[id], busy } }));
     try {
-      const r = await local.recheck(id);
+      const r = await call();
       setRes((s) => ({ ...s, [id]: r }));
       qc.invalidateQueries({ queryKey: ['channels'] });
       qc.invalidateQueries({ queryKey: ['recheck'] });
     } catch (x) { setRes((s) => ({ ...s, [id]: { error: x.message } })); }
   };
+  const run = (id) => step(id, () => local.recheck(id), 'check');
+  const review = (id) => step(id, async () => { await local.reviewed(id, res[id].hash); return { reviewed: true }; }, 'review');
   return (
     <Section title="Rules to recheck" note="Checked more than 30 days ago, or never">
       <div className="group">
@@ -98,15 +100,17 @@ export function RulesRecheck({ rows }) {
             <div className="recheck" key={id}>
               <div className="row recheck-row">
                 <span className="ch-name">{ch.name}</span>
-                <span className="muted">{r.changed === false && !r.first ? 'Checked today' : ago(ch.checked)}</span>
-                <button type="button" className="btn" disabled={r.busy} onClick={() => run(id)}>{r.busy ? 'Checking...' : 'Recheck'}</button>
+                <span className="muted">{r.reviewed || (r.changed === false && !r.first) ? 'Checked today' : ago(ch.checked)}</span>
+                <button type="button" className="btn" disabled={!!r.busy} onClick={() => run(id)}>{r.busy === 'check' ? 'Checking...' : 'Recheck'}</button>
               </div>
               {r.error && <p className="recheck-out"><span className="status"><Dot color="var(--red)" />Failed</span> {r.error}</p>}
               {r.changed === false && !r.first && <p className="recheck-out"><span className="status"><Dot color="var(--green)" />No change</span> The rules page is the same as last time, so the rules are marked as checked today.</p>}
+              {r.reviewed && <p className="recheck-out"><span className="status"><Dot color="var(--green)" />Reviewed</span> This page is saved to compare next time, and the rules are marked as checked today.</p>}
               {(r.changed || r.first) && (
                 <div className="recheck-out">
-                  <p><span className="status"><Dot color="var(--orange)" />{r.first ? 'First check' : 'Changed'}</span> {r.first ? 'A copy is saved to compare next time. Ask your agent to read the rules and update this channel.' : 'The rules page changed. Ask your agent to read it and update this channel.'}</p>
+                  <p><span className="status"><Dot color="var(--orange)" />{r.first ? 'First check' : 'Changed'}</span> {r.first ? 'Ask your agent to read the rules and update this channel, then click Reviewed.' : 'The rules page changed. Ask your agent to read it and update this channel, then click Reviewed.'}</p>
                   {r.excerpt && <blockquote className="excerpt">{r.excerpt}</blockquote>}
+                  <div className="recheck-actions"><button type="button" className="btn" disabled={!!r.busy} onClick={() => review(id)}>{r.busy === 'review' ? 'Saving...' : 'Reviewed'}</button></div>
                 </div>
               )}
             </div>

@@ -4,6 +4,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import { checkPost } from '../lib/check.js';
 import { accountReady, parseNeeds } from '../lib/accounts.js';
 import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
@@ -70,6 +72,54 @@ export const readProjects = (root) => readJSON(projectsFile(root), {});
 function saveProjects(root, map) {
   fs.mkdirSync(path.dirname(projectsFile(root)), { recursive: true, mode: 0o700 });
   fs.writeFileSync(projectsFile(root), JSON.stringify(sorted(map), null, 2) + '\n', { mode: 0o600 });
+}
+
+// Fetches only the channel's own pages: the first URL is one the channel lists, every hop (at most 3 redirects)
+// stays https on the channel's site and on a public address. 10 s in all, 2 MB at most.
+const MAX_BYTES = 2e6;
+const siteOf = (u) => { try { return new URL(u).hostname.replace(/^(www|old)\./, ''); } catch { return null; } };
+const privateIp = (ip) => /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)
+  || /^(::1?$|f[cd]|fe[89ab]|::ffff:(127|10|0|169\.254|192\.168)\.)/i.test(ip);
+export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+  const own = new Set([ch.url, ch.submit_url, ch.rules_url, ...[].concat(ch.source || [])].filter(Boolean));
+  const site = siteOf(ch.url);
+  const allowed = async (u) => {
+    if (!site || siteOf(u) !== site || new URL(u).protocol !== 'https:') return false;
+    const host = new URL(u).hostname.replace(/^\[|\]$/g, '');
+    if (host === 'localhost') return false;
+    if (net.isIP(host)) return !privateIp(host);
+    // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
+    const addrs = await lookup(host, { all: true });
+    return addrs.length > 0 && addrs.every((a) => !privateIp(a.address));
+  };
+  return async (start) => {
+    if (!own.has(start)) throw new Error(`Not this channel's own page: ${start}`);
+    const signal = AbortSignal.timeout(10000);
+    let u = start;
+    for (let hop = 0; ; hop++) {
+      if (!(await allowed(u))) throw new Error(`Not this channel's own page: ${u}`);
+      const r = await fetchImpl(u, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit rules check' } });
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
+        await r.body?.cancel();
+        if (hop >= 3) throw new Error('The rules page redirected too many times.');
+        u = new URL(r.headers.get('location'), u).href;
+        continue;
+      }
+      if (!r.ok) throw new Error(`The rules page answered ${r.status}.`);
+      if (+r.headers.get('content-length') > MAX_BYTES) { await r.body?.cancel(); throw new Error('The rules page is larger than 2 MB.'); }
+      const reader = r.body.getReader();
+      const parts = [];
+      let size = 0;
+      while (size < MAX_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        size += value.length;
+      }
+      await reader.cancel();
+      return new TextDecoder().decode(Buffer.concat(parts).subarray(0, MAX_BYTES));
+    }
+  };
 }
 
 export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API }) {
@@ -147,19 +197,6 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     fs.writeFileSync(accountsFile, JSON.stringify(sorted(saved), null, 2) + '\n');
   }
 
-  // Fetches only the channel's own pages (its url or a source on the same site), 10 s, 2 MB at most.
-  const siteOf = (u) => { try { return new URL(u).hostname.replace(/^(www|old)\./, ''); } catch { return null; } };
-  function channelFetch(ch) {
-    const own = new Set([ch.url, ch.submit_url, ch.rules_url, ...[].concat(ch.source || [])].filter(Boolean));
-    const site = siteOf(ch.url);
-    return async (u) => {
-      if (!own.has(u) || !site || siteOf(u) !== site || !/^https:/.test(u)) throw new Error(`Not this channel's own page: ${u}`);
-      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit rules check' }, signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error(`The rules page answered ${r.status}.`);
-      const text = await r.text();
-      return text.slice(0, 2e6);
-    };
-  }
   async function recheckChannel(id) {
     const ch = channelById(id);
     if (!ch) return [404, { error: 'unknown channel' }];
@@ -167,18 +204,20 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     const had = !!loadState(dir)?.[id]?.hash;
     let res;
     try { res = await recheck({ ...ch, rulesDir: dir }, channelFetch(ch)); } catch (e) { return [502, { error: e.name === 'TimeoutError' ? 'The rules page took longer than 10 seconds.' : e.message }]; }
+    // Same page as the last check: the rules in channels.json still hold. A new or changed page waits for "Reviewed".
+    if (had && !res.changed) markReviewed(id, res.hash);
+    return [200, { id, changed: res.changed, first: !had, hash: res.hash, excerpt: res.excerpt }];
+  }
+  // Saves the page hash as the new baseline and moves the channel's checked date to today.
+  function markReviewed(id, hash) {
+    const dir = path.join(root, 'channels');
     const state = loadState(dir) || {};
-    state[id] = { ...state[id], hash: res.hash, at: today() };
+    state[id] = { ...state[id], hash, at: today() };
     saveState(dir, state);
-    // Same page as the last check: the rules in channels.json still hold, so the checked date moves to today.
-    if (had && !res.changed) {
-      const file = path.join(root, 'channels', 'channels.json');
-      const raw = readJSON(file, []);
-      const list = Array.isArray(raw) ? raw : raw.channels;
-      const c = list.find((x) => x.id === id);
-      if (c) { c.checked = today(); fs.writeFileSync(file, JSON.stringify(raw, null, 2) + '\n'); }
-    }
-    return [200, { id, changed: res.changed, first: !had, excerpt: res.excerpt }];
+    const file = path.join(dir, 'channels.json');
+    const raw = readJSON(file, []);
+    const c = (Array.isArray(raw) ? raw : raw.channels).find((x) => x.id === id);
+    if (c) { c.checked = today(); fs.writeFileSync(file, JSON.stringify(raw, null, 2) + '\n'); }
   }
 
   const cropsLib = () => import('../lib/crops.js'); // loads sharp only when crops are used
@@ -320,6 +359,13 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
         return send(res, 200, accounts()[m[1]] || {});
       }
       if ((m = p.match(/^\/api\/recheck\/([a-z0-9-]+)$/)) && req.method === 'POST') { const [code, body] = await recheckChannel(m[1]); return send(res, code, body); }
+      if ((m = p.match(/^\/api\/recheck\/([a-z0-9-]+)\/reviewed$/)) && req.method === 'POST') {
+        const { hash } = await readBody(req);
+        if (!channelById(m[1])) return send(res, 404, { error: 'unknown channel' });
+        if (!/^[a-f0-9]{64}$/.test(hash || '')) return send(res, 400, { error: 'bad hash' });
+        markReviewed(m[1], hash);
+        return send(res, 200, { ok: true });
+      }
       m = p.match(/^\/api\/plan\/([a-z0-9-]+)$/);
       if (m && req.method === 'GET') return send(res, 200, readPlan(m[1]));
       if (m && req.method === 'PUT') {

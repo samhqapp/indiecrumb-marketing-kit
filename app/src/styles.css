@@ -297,6 +297,7 @@ code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; background: var(--f
 .recheck-out { margin: 0; padding: 0 14px 12px; line-height: 1.5; }
 .recheck-out p { margin: 0; }
 .recheck-out .status { color: var(--text); font-weight: 500; margin-right: 4px; }
+.recheck-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 .excerpt { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--fill); color: var(--text2); white-space: pre-wrap; max-height: 9.5em; overflow: auto; font-size: 12px; line-height: 1.5; }
 
 /* crop factory */

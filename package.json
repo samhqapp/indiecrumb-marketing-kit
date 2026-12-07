@@ -5,8 +5,8 @@
   "license": "MIT",
   "type": "module",
   "bin": { "create-indiecrumb-marketing": "bin/kit.js" },
-  "files": ["bin", "server", "template", "dist"],
-  "engines": { "node": ">=20" },
+  "files": ["bin", "server", "template", "dist", "lib"],
+  "engines": { "node": ">=20.9.0" },
   "scripts": {
     "build": "vite build",
     "test": "node --test test/*.test.js",
@@ -19,5 +19,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
   }
 }

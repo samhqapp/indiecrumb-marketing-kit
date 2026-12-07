@@ -21,6 +21,7 @@ export const local = {
   saveAccount: (id, a) => sendJSON('PUT', `/api/accounts/${id}`, a),
   recheckList: () => getJSON('/api/recheck'),
   recheck: (id) => sendJSON('POST', `/api/recheck/${id}`, {}),
+  reviewed: (id, hash) => sendJSON('POST', `/api/recheck/${id}/reviewed`, { hash }),
   cropPlans: (app) => getJSON(`/api/crops/${app}`),
   makeCrops: (app, body) => sendJSON('POST', `/api/crops/${app}`, body),
 };
