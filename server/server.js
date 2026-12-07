@@ -100,19 +100,16 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     return out;
   }
 
-  // Hosted adapter: counts live in IndieCrumb (PR #19: GET /api/v1/orgs/{org}/marketing/today, field `refs`).
-  // shortcut: that route takes a dashboard session today, not a project key; switch on when IndieCrumb accepts ic_sk_ keys there.
+  // Hosted adapter: ?ref counts live in IndieCrumb (GET /ic/v1/ref/counts, the project's ic_sk_ key, its own app only).
   async function hostedToday() {
     const key = readKey(root);
     if (!key) return { ready: false, reason: 'no-key' };
-    const org = process.env.INDIECRUMB_ORG;
-    if (!org) return { ready: false, reason: 'coming' };
     try {
-      const r = await fetch(`${IC_API}/api/v1/orgs/${encodeURIComponent(org)}/marketing/today`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`${IC_API}/ic/v1/ref/counts?days=30`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
       if (r.status === 401 || r.status === 403) return { ready: false, reason: 'key-refused' };
       if (!r.ok) return { ready: false, reason: 'down' };
       const j = await r.json();
-      return { ready: true, refs: j.refs || [] };
+      return { ready: true, app: j.app, refs: j.refs || [] };
     } catch { return { ready: false, reason: 'down' }; }
   }
 
