@@ -81,8 +81,8 @@ dashboard does.
 
 The files here are free and stay on this Mac. IndieCrumb, the hosted service, adds what must be online:
 visits and buys per channel (`?ref=<channel id>` on your links), post scores, and one inbox for comments.
-The key in `.indiecrumb/key` lets the dashboard read them. Only the dashboard's local server reads that
-file.
+The key in `.indiecrumb/key` lets the dashboard read them. A key belongs to one IndieCrumb app, so the
+app's folder name here must match that app's name. Only the dashboard's local server reads that file.
 
 ## Rules
 
