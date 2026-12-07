@@ -19,7 +19,9 @@ export const local = {
 };
 
 export const hosted = {
-  today: () => getJSON('/api/hosted/today'),
+  today: (app) => getJSON(`/api/hosted/today/${app}`),
+  projects: () => getJSON('/api/projects'),
+  pick: (app, project) => sendJSON('PUT', '/api/projects', { app, project }),
 };
 
 export const useKitState = () => useQuery({ queryKey: ['state'], queryFn: local.state });
@@ -27,7 +29,8 @@ export const useApps = () => useQuery({ queryKey: ['apps'], queryFn: local.apps 
 export const useChannels = () => useQuery({ queryKey: ['channels'], queryFn: local.channels });
 export const useAssets = (app) => useQuery({ queryKey: ['assets', app], queryFn: () => local.assets(app) });
 export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app });
-export const useHostedToday = (on) => useQuery({ queryKey: ['hosted-today'], queryFn: hosted.today, enabled: on, staleTime: 60000 });
+export const useHostedToday = (app) => useQuery({ queryKey: ['hosted-today', app], queryFn: () => hosted.today(app), enabled: !!app, staleTime: 60000 });
+export const useProjects = (on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });
 
 // Drop empty fields so plan.json stays small; url and posted keep an explicit null.
 const clean = (row) => Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== undefined && v !== '' && v !== false && !(v === null && k !== 'url' && k !== 'posted')));

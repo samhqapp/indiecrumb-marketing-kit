@@ -2,8 +2,8 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Link, Navigate, Outlet, RouterProvider, useNavigate, useParams } from '@tanstack/react-router';
-import { local, useApps, useKitState, usePlan } from './data.js';
-import { Scroll } from './ui.jsx';
+import { hosted, local, useApps, useKitState, usePlan, useProjects } from './data.js';
+import { Menu, Scroll } from './ui.jsx';
 import { ChannelsStep, PlanStep, TrackStep, AssetsStep } from './steps.jsx';
 import './styles.css';
 
@@ -13,7 +13,7 @@ const STEPS = [
   { id: 'track', n: '3', label: 'Track' },
   { id: 'assets', n: '', label: 'Assets' },
 ];
-const IC_SETTINGS = 'https://indiecrumb.samhq.app/dash/settings';
+const IC_KEYS = 'https://indiecrumb.samhq.app/dash/account';
 const remember = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
@@ -77,6 +77,45 @@ function Sidebar() {
   );
 }
 
+// ---------- Setup: which IndieCrumb app each local app reads ----------
+const PICK_TEXT = {
+  'key-refused': 'IndieCrumb did not accept this key. Make a new key and paste it above.',
+  down: 'IndieCrumb did not answer. Try again in a minute.',
+};
+function AppPicker() {
+  const qc = useQueryClient();
+  const { data } = useProjects(true);
+  const [err, setErr] = useState('');
+  const pick = async (app, v) => {
+    setErr('');
+    try { await hosted.pick(app, v === 'none' ? null : Number(v)); } catch (x) { setErr(x.message); }
+    qc.invalidateQueries({ queryKey: ['projects'] });
+    qc.invalidateQueries({ queryKey: ['hosted-today'] });
+  };
+  const list = data?.projects || [];
+  const twoOrgs = new Set(list.map((p) => p.org)).size > 1;
+  const opts = [{ id: 'none', label: 'Not picked' }, ...list.map((p) => ({ id: String(p.id), label: `${p.display || p.name}${twoOrgs ? ` · ${p.org}` : ''}` }))];
+  return (
+    <section className="setup-pick">
+      <h3>Pick the IndieCrumb app for each app</h3>
+      <p>Visits and buys come from the app you pick. The choice is saved in .indiecrumb/projects.json on this Mac.</p>
+      <div className="group">
+        {!data && <div className="line muted">Loading...</div>}
+        {data && !data.ready && <div className="line muted">{PICK_TEXT[data.reason] || PICK_TEXT.down}</div>}
+        {data?.ready && !data.apps.length && <div className="line muted">No apps in this folder yet.</div>}
+        {data?.ready && !list.length && data.apps.length > 0 && <div className="line muted">Your IndieCrumb account has no apps yet.</div>}
+        {data?.ready && list.length > 0 && data.apps.map((a) => (
+          <div className="row pick-row" key={a.id}>
+            <span className="ch-name">{a.name}</span>
+            <Menu label={`IndieCrumb app for ${a.name}`} value={data.map[a.id] ? String(data.map[a.id]) : 'none'} options={opts} onChange={(v) => pick(a.id, v)} />
+          </div>
+        ))}
+      </div>
+      {err && <p className="setup-err">{err}</p>}
+    </section>
+  );
+}
+
 // ---------- Setup card ----------
 function Setup() {
   const { data: state } = useKitState();
@@ -106,16 +145,17 @@ function Setup() {
             <p className="setup-lead">Your plans and posts stay in this folder. IndieCrumb adds what has to be online: visits and buys per channel, post scores, and one inbox for every comment.</p>
             {state?.key && <div className="setup-ok"><span className="dot" style={{ background: 'var(--green)' }} />Connected with <code>{state.key}</code>. Paste a new key below to replace it.</div>}
             <ol className="setup-steps">
-              <li>Open <a href={IC_SETTINGS} target="_blank" rel="noreferrer">IndieCrumb › Settings › Server keys</a>.</li>
-              <li>Click <b>New key</b> and copy it. IndieCrumb shows it only once.</li>
+              <li>Open <a href={IC_KEYS} target="_blank" rel="noreferrer">IndieCrumb › Account › API keys</a>.</li>
+              <li>Click <b>New key</b>, name it (say "Marketing kit"), and copy it. IndieCrumb shows it only once.</li>
               <li>Paste it here and click Save.</li>
             </ol>
             <form className="setup-form" onSubmit={save}>
-              <input className="field big" type="password" name="indiecrumb-key" autoComplete="off" spellCheck={false} placeholder="ic_sk_..." aria-label="IndieCrumb server key"
+              <input className="field big" type="password" name="indiecrumb-key" autoComplete="off" spellCheck={false} placeholder="ic_uk_..." aria-label="IndieCrumb API key"
                 value={key} onChange={(e) => { setKey(e.target.value); setErr(''); }} />
               <button type="submit" className="btn primary big" disabled={!key.trim() || busy}>Save</button>
             </form>
             <p className={err ? 'setup-err' : 'setup-note'}>{err || 'Saved to .indiecrumb/key on this Mac. Only you can read the file, git ignores it, and the dashboard never shows it again.'}</p>
+            {state?.key && <AppPicker />}
             <div className="setup-foot">
               <button type="button" className="link-btn" onClick={done}>{state?.key ? 'Back to the plan' : 'Skip for now. Use the files only.'}</button>
             </div>

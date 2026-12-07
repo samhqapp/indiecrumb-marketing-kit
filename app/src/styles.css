@@ -232,6 +232,13 @@ code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; background: var(--f
 .setup-note, .setup-err { font-size: 12px; color: var(--text2); margin: 8px 0 0; line-height: 1.45; min-height: 35px; }
 .setup-err { color: #d70015; }
 @media (prefers-color-scheme: dark) { .setup-err { color: #ff6961; } }
+.setup-pick { margin-top: 18px; }
+.setup-pick h3 { font-size: 14px; margin-bottom: 4px; }
+.setup-pick > p { color: var(--text2); font-size: 13px; margin: 0 0 10px; line-height: 1.45; }
+.pick-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+.pick-row .menu { justify-self: end; }
+.pick-row .menu-pop { left: auto; right: 0; }
+.setup-ok code { white-space: nowrap; }
 .setup-foot { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--sep); font-size: 13px; }
 .empty-big { max-width: 480px; margin: 80px auto; text-align: center; color: var(--text2); font-size: 14px; line-height: 1.5; padding: 0 16px; }
 .empty-big h2 { color: var(--text); font-size: 18px; margin-bottom: 6px; }
