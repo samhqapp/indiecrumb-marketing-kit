@@ -8,13 +8,13 @@ import path from 'node:path';
 import { createKitServer } from '../server/server.js';
 import { create } from '../bin/kit.js';
 
-const KEY = 'ic_sk_' + 'ab12'.repeat(12);
+const KEY = 'ic_uk_' + 'ab12'.repeat(12);
 
-async function boot() {
+async function boot(icApi) {
   const root = create(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ickit-')), 'deck'));
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'ickit-dist-'));
   fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html>app');
-  const { server, token } = createKitServer({ root, dist, token: 'tok123' });
+  const { server, token } = createKitServer({ root, dist, token: 'tok123', icApi });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const { port, address } = server.address();
   const base = `http://127.0.0.1:${port}`;
@@ -59,11 +59,12 @@ test('key save: 0600 file, 0700 folder, gitignored, never sent back in full', as
     fs.writeFileSync(path.join(k.root, '.gitignore'), 'node_modules/\n'); // a user who removed the line
     const put = (key) => k.req('/api/key', { method: 'PUT', headers: { 'content-type': 'application/json', origin: k.base }, body: JSON.stringify({ key }) });
     assert.equal((await put('sk_live_nope')).status, 400);
+    assert.equal((await put('ic_sk_' + 'ab12'.repeat(12))).status, 400, 'a server key is not a personal key');
     const r = await put(KEY);
     assert.equal(r.status, 200);
     const text = await r.text();
     assert.ok(!text.includes(KEY), 'reply holds only the hint');
-    assert.equal(JSON.parse(text).key, 'ic_sk_…ab12');
+    assert.equal(JSON.parse(text).key, 'ic_uk_…ab12');
     const file = path.join(k.root, '.indiecrumb', 'key');
     assert.equal(fs.readFileSync(file, 'utf8').trim(), KEY);
     assert.equal(fs.statSync(file).mode & 0o777, 0o600);
@@ -72,4 +73,43 @@ test('key save: 0600 file, 0700 folder, gitignored, never sent back in full', as
     const state = await (await k.req('/api/state')).text();
     assert.ok(!state.includes(KEY));
   } finally { k.done(); }
+});
+
+test('app picker: the user key reads projects, the pick is saved apart from the key, counts send project', async () => {
+  const seen = [];
+  const ic = http.createServer((req, res) => {
+    seen.push({ url: req.url, auth: req.headers.authorization });
+    const json = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (req.headers.authorization !== `Bearer ${KEY}`) return json(401, { error: 'unauthorized' });
+    if (req.url === '/ic/v1/me/projects') return json(200, { projects: [{ org: 'samhq', id: 7, name: 'deckapp', display: 'Deck App' }] });
+    if (req.url === '/ic/v1/ref/counts?project=7&days=30') return json(200, { org: 'samhq', id: 7, app: 'deckapp', days: 30, refs: [{ app: 'deckapp', ref: 'hn', visitors: 3, buys: 1, paid: 0 }] });
+    return json(404, { error: 'not found' });
+  });
+  await new Promise((ok) => ic.listen(0, '127.0.0.1', ok));
+  const k = await boot(`http://127.0.0.1:${ic.address().port}`);
+  try {
+    const w = { 'content-type': 'application/json', origin: k.base };
+    fs.mkdirSync(path.join(k.root, 'apps', 'deck'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'deck', 'plan.json'), '{"app":"deck","channels":{}}\n');
+    assert.equal((await (await k.req('/api/hosted/today/deck')).json()).reason, 'no-key');
+    await k.req('/api/key', { method: 'PUT', headers: w, body: JSON.stringify({ key: KEY }) });
+    const list = await (await k.req('/api/projects')).json();
+    assert.equal(list.ready, true);
+    assert.deepEqual(list.projects.map((p) => p.id), [7]);
+    assert.deepEqual(list.apps.map((a) => a.id), ['deck']);
+    assert.equal((await (await k.req('/api/hosted/today/deck')).json()).reason, 'no-project');
+    const pick = (body) => k.req('/api/projects', { method: 'PUT', headers: w, body: JSON.stringify(body) });
+    assert.equal((await pick({ app: 'nope', project: 7 })).status, 404);
+    assert.equal((await pick({ app: 'deck', project: '7; rm' })).status, 400);
+    assert.equal((await pick({ app: 'deck', project: 7 })).status, 200);
+    const file = path.join(k.root, '.indiecrumb', 'projects.json');
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { deck: 7 });
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.equal(fs.readFileSync(path.join(k.root, '.indiecrumb', 'key'), 'utf8').trim(), KEY, 'key file untouched');
+    const today = await (await k.req('/api/hosted/today/deck')).json();
+    assert.deepEqual(today, { ready: true, app: 'deckapp', refs: [{ app: 'deckapp', ref: 'hn', visitors: 3, buys: 1, paid: 0 }] });
+    assert.ok(seen.every((s) => s.auth === `Bearer ${KEY}`));
+    assert.equal((await pick({ app: 'deck', project: null })).status, 200);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), {});
+  } finally { k.done(); ic.close(); }
 });

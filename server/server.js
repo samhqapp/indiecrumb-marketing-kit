@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const ID = /^[a-z0-9-]+$/;
-const KEY = /^ic_sk_[0-9a-f]{48}$/; // IndieCrumb project secret key: "ic_sk_" + 24 random bytes as hex
+const KEY = /^ic_uk_[0-9a-f]{48}$/; // IndieCrumb personal API key: "ic_uk_" + 24 random bytes as hex
 const IC_API = process.env.INDIECRUMB_API || 'https://crumb.samhq.app';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.webm': 'video/webm', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.ico': 'image/x-icon' };
 const STATUS_DONE = new Set(['posted', 'skipped']);
@@ -43,7 +43,7 @@ function imageSize(file) {
   return null;
 }
 
-export function keyHint(key) { return key ? `ic_sk_…${key.slice(-4)}` : null; }
+export function keyHint(key) { return key ? `ic_uk_…${key.slice(-4)}` : null; }
 
 // Saves the key owner-only and keeps it out of git. Never logs it.
 export function saveKey(root, key) {
@@ -61,7 +61,15 @@ export function saveKey(root, key) {
 }
 export const readKey = (root) => { try { return fs.readFileSync(path.join(root, '.indiecrumb', 'key'), 'utf8').trim() || null; } catch { return null; } };
 
-export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex') }) {
+// Which IndieCrumb project each local app reads: {"<app>": <project id>}. Beside the key, never in it.
+const projectsFile = (root) => path.join(root, '.indiecrumb', 'projects.json');
+export const readProjects = (root) => readJSON(projectsFile(root), {});
+function saveProjects(root, map) {
+  fs.mkdirSync(path.dirname(projectsFile(root)), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(projectsFile(root), JSON.stringify(sorted(map), null, 2) + '\n', { mode: 0o600 });
+}
+
+export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API }) {
   const appsDir = path.join(root, 'apps');
   const planFile = (app) => path.join(appsDir, app, 'plan.json');
   const readPlan = (app) => readJSON(planFile(app), { app, channels: {} });
@@ -100,17 +108,30 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     return out;
   }
 
-  // Hosted adapter: ?ref counts live in IndieCrumb (GET /ic/v1/ref/counts, the project's ic_sk_ key, its own app only).
-  async function hostedToday() {
+  // Hosted adapter: IndieCrumb reads with the user's personal key (ic_uk_), which reaches only that user's apps.
+  // Returns [status, json] or a { ready: false, reason } answer; the key never leaves this server.
+  async function icGet(p) {
     const key = readKey(root);
     if (!key) return { ready: false, reason: 'no-key' };
     try {
-      const r = await fetch(`${IC_API}/ic/v1/ref/counts?days=30`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+      const r = await fetch(icApi + p, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
       if (r.status === 401 || r.status === 403) return { ready: false, reason: 'key-refused' };
+      if (r.status === 404) return { ready: false, reason: 'no-project' }; // not picked, deleted, or no longer the user's
       if (!r.ok) return { ready: false, reason: 'down' };
-      const j = await r.json();
-      return { ready: true, app: j.app, refs: j.refs || [] };
+      return { ready: true, ...(await r.json()) };
     } catch { return { ready: false, reason: 'down' }; }
+  }
+  async function hostedToday(app) {
+    const project = readProjects(root)[app];
+    if (!readKey(root)) return { ready: false, reason: 'no-key' };
+    if (!project) return { ready: false, reason: 'no-project' };
+    const j = await icGet(`/ic/v1/ref/counts?project=${encodeURIComponent(project)}&days=30`);
+    return j.ready ? { ready: true, app: j.app, refs: j.refs || [] } : j;
+  }
+  // The picker: the user's IndieCrumb apps, each local app, and the saved choice.
+  async function projects() {
+    const j = await icGet('/ic/v1/me/projects');
+    return { ...j, apps: apps().map(({ id, name }) => ({ id, name })), map: readProjects(root) };
   }
 
   const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
@@ -170,15 +191,26 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       if (p === '/api/key' && req.method === 'PUT') {
         const { key } = await readBody(req);
         const k = String(key || '').trim();
-        if (!KEY.test(k)) return send(res, 400, { error: 'That is not an IndieCrumb server key. It starts with ic_sk_ and has 48 more letters and numbers.' });
+        if (!KEY.test(k)) return send(res, 400, { error: 'That is not an IndieCrumb API key. It starts with ic_uk_ and has 48 more letters and numbers.' });
         saveKey(root, k);
         return send(res, 200, { key: keyHint(k) });
       }
       if (p === '/api/apps') return send(res, 200, apps());
       if (p === '/api/due') return send(res, 200, due());
       if (p === '/api/channels') return send(res, 200, channels());
-      if (p === '/api/hosted/today') return send(res, 200, await hostedToday());
-      let m = p.match(/^\/api\/assets\/([a-z0-9-]+)$/);
+      if (p === '/api/projects' && req.method === 'GET') return send(res, 200, await projects());
+      if (p === '/api/projects' && req.method === 'PUT') {
+        const { app, project } = await readBody(req);
+        if (!appIds().includes(app)) return send(res, 404, { error: 'unknown app' });
+        if (project !== null && !(Number.isInteger(project) && project > 0)) return send(res, 400, { error: 'project must be an IndieCrumb project id or null' });
+        const map = readProjects(root);
+        if (project === null) delete map[app]; else map[app] = project;
+        saveProjects(root, map);
+        return send(res, 200, { map });
+      }
+      let m = p.match(/^\/api\/hosted\/today\/([a-z0-9-]+)$/);
+      if (m) return send(res, 200, await hostedToday(m[1]));
+      m = p.match(/^\/api\/assets\/([a-z0-9-]+)$/);
       if (m) return send(res, 200, listAssets(m[1]));
       m = p.match(/^\/api\/plan\/([a-z0-9-]+)$/);
       if (m && req.method === 'GET') return send(res, 200, readPlan(m[1]));

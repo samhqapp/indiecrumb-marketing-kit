@@ -155,12 +155,13 @@ export function PlanStep({ app, plan }) {
 const COUNT_TEXT = {
   'no-key': 'Add your IndieCrumb key to see visits and buys per channel.',
   'key-refused': 'IndieCrumb did not accept this key. Make a new key and add it again.',
+  'no-project': 'Pick which IndieCrumb app this app reads.',
   down: 'IndieCrumb did not answer. Counts come back when it does.',
 };
 
 function Counts({ app }) {
-  const { data } = useHostedToday(true);
-  const refs = (data?.refs || []).filter((r) => r.app === app);
+  const { data } = useHostedToday(app);
+  const refs = data?.refs || [];
   return (
     <Section title="Visits and buys" note="From IndieCrumb, last 30 days">
       <div className="group">
@@ -169,10 +170,10 @@ function Counts({ app }) {
           <div className="row counts-off">
             <span className="muted">{COUNT_TEXT[data.reason] || COUNT_TEXT.down}</span>
             {data.reason === 'no-key' && <Link to="/setup" className="btn">Add key</Link>}
+            {data.reason === 'no-project' && <Link to="/setup" className="btn">Pick app</Link>}
           </div>
         )}
-        {data?.ready && data.app !== app && <div className="line muted">This key belongs to the IndieCrumb app {data.app}. Use that app's key here.</div>}
-        {data?.ready && data.app === app && !refs.length && <div className="line muted">No visits yet. Add ?ref=&lt;channel id&gt; to the links you post.</div>}
+        {data?.ready && !refs.length &&<div className="line muted">No visits yet. Add ?ref=&lt;channel id&gt; to the links you post.</div>}
         {refs.map((r) => (
           <div className="row ref-row" key={r.ref}><span className="ch-name">{r.ref}</span><span>{r.visitors} visits</span><span>{r.buys} buys</span><span>{r.paid} paid</span></div>
         ))}

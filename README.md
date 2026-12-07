@@ -37,8 +37,9 @@ posts/                  long drafts
 ## IndieCrumb (optional, hosted)
 
 [IndieCrumb](https://indiecrumb.samhq.app) adds what must run online: visits and buys per channel
-(`?ref=<channel id>` links), post scores, and one inbox for comments. Paste a server key from
-IndieCrumb > Settings > Server keys into the dashboard's setup card.
+(`?ref=<channel id>` links), post scores, and one inbox for comments. Make a personal API key in
+IndieCrumb > Account > API keys, paste it into the dashboard's setup card, then pick the IndieCrumb app
+for each app in this folder. The key reads only the apps your IndieCrumb account can open.
 
 ## Develop
 

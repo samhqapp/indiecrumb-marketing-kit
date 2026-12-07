@@ -11,7 +11,8 @@ channels/channels.json   one entry per place to post: url, submit url, rules wit
 apps/<app>/plan.json     one app's plan: which channels, focus posts, status, links, due dates
 apps/<app>/assets/       images and videos for that app (the dashboard lists them with their sizes)
 posts/<app>/<channel>.md long post drafts (title on the first line, then the body)
-.indiecrumb/key          the IndieCrumb key. Never read it, print it, copy it, or commit it.
+.indiecrumb/key          the user's IndieCrumb API key. Never read it, print it, copy it, or commit it.
+.indiecrumb/projects.json which IndieCrumb app each app reads (set in the dashboard's setup card)
 ```
 
 ## Start
@@ -81,8 +82,10 @@ dashboard does.
 
 The files here are free and stay on this Mac. IndieCrumb, the hosted service, adds what must be online:
 visits and buys per channel (`?ref=<channel id>` on your links), post scores, and one inbox for comments.
-The key in `.indiecrumb/key` lets the dashboard read them. A key belongs to one IndieCrumb app, so the
-app's folder name here must match that app's name. Only the dashboard's local server reads that file.
+The user's personal API key in `.indiecrumb/key` (made in IndieCrumb > Account > API keys) lets the
+dashboard read them. It reaches only the apps the user's IndieCrumb account can open. After the key, the
+setup card asks which IndieCrumb app each folder in `apps/` reads; that choice lives in
+`.indiecrumb/projects.json`. Only the dashboard's local server reads these files.
 
 ## Rules
 
