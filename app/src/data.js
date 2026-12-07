@@ -30,6 +30,7 @@ export const hosted = {
   today: (app) => getJSON(`/api/hosted/today/${app}`),
   projects: () => getJSON('/api/projects'),
   pick: (app, project) => sendJSON('PUT', '/api/projects', { app, project }),
+  addApp: (project, app) => sendJSON('POST', '/api/apps', { project, app }),
 };
 
 export const useKitState = () => useQuery({ queryKey: ['state'], queryFn: local.state });
