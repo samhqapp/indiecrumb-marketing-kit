@@ -1,0 +1,104 @@
+// Turns a channel's rules (channels.json) into plain reminder lines, warnings, and asset fits.
+
+export const STATUSES = [
+  { id: 'not-started', label: 'Not started', color: 'var(--gray)' },
+  { id: 'draft', label: 'Draft', color: 'var(--orange)' },
+  { id: 'previewed', label: 'Previewed', color: 'var(--blue)' },
+  { id: 'posted', label: 'Posted', color: 'var(--green)' },
+  { id: 'skipped', label: 'Skipped', color: 'var(--gray)', hollow: true },
+];
+export const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0];
+// Free directories first: permanent links, low risk. Then communities, launches, press.
+export const TYPES = ['Directory', 'Reddit', 'Launch', 'Forum', 'Community', 'GitHub', 'Social', 'Publication', 'Blog', 'Newsletter', 'Design'];
+export const typeRank = (t) => { const i = TYPES.indexOf(t); return i < 0 ? TYPES.length : i; };
+
+const DAY = 86400000;
+export const today = () => new Date(new Date().toISOString().slice(0, 10));
+const daysSince = (iso) => Math.floor((today() - new Date(iso)) / DAY);
+const fmt = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+export function cadenceDays(c) {
+  if (!c) return null;
+  const s = String(c).toLowerCase();
+  if (/once|one post per (app|launch)/.test(s)) return Infinity;
+  const m = s.match(/(\d+)\s*(day|week|month)/);
+  if (m) return +m[1] * { day: 1, week: 7, month: 30 }[m[2]];
+  if (/daily/.test(s)) return 1;
+  if (/weekly|a week/.test(s)) return 7;
+  if (/monthly|a month/.test(s)) return 30;
+  return null;
+}
+
+export function reminders(ch) {
+  const out = [];
+  const add = (t) => t && !out.includes(t) && out.push(t);
+  const md = ch.media || {};
+  if (ch.self_promo === 'megathread') add(`Self-promo only in the ${ch.self_promo_note || 'megathread'}`);
+  else if (ch.self_promo === 'no' || ch.self_promo === 'none') add('No self-promo here; post only as a user');
+  else if (ch.self_promo_note) add(ch.self_promo_note);
+  if (ch.title_format) add(`Title: ${ch.title_format}`);
+  if (ch.flair) add(`Flair: ${ch.flair}`);
+  if (ch.links_allowed === false || ch.links_allowed === 'none') add('No links in the body; put the link in a comment');
+  if (md.images === false) add('No images; text only');
+  else if (md.max_images) add(md.max_images === 1 ? 'One image only' : `Up to ${md.max_images} images${md.gallery === false ? ', no gallery' : ''}`);
+  if (md.sizes?.length) add(`Image size: ${[].concat(md.sizes).join(', ')}`);
+  if (md.video === false && md.images !== false) add('No video');
+  else if (md.video_max) add(`Video: ${md.video_max}`);
+  if (ch.account_needs) add(`Account: ${ch.account_needs}`);
+  if (ch.cadence) add(`Cadence: ${ch.cadence}`);
+  if (ch.cost && !/^free$/i.test(ch.cost)) add(`Cost: ${ch.cost}`);
+  for (const r of ch.rules || []) add(r);
+  return out;
+}
+
+export function warnings(ch, row = {}) {
+  const out = [];
+  if (!ch.checked) out.push('Rules not checked yet. Check them before posting.');
+  else {
+    const age = daysSince(ch.checked);
+    if (age > 30) out.push(`Rules checked ${age} days ago. Check them again before posting.`);
+  }
+  const days = cadenceDays(ch.cadence);
+  if (row.status === 'posted' && days) {
+    if (!row.posted) out.push('Posted, but the date is missing. Add it so the wait time works.');
+    else if (days === Infinity) out.push('Already posted. This place takes one post per app.');
+    else {
+      const ago = daysSince(row.posted);
+      if (ago < days) out.push(`Posted ${ago} days ago. Wait until ${fmt(new Date(+new Date(row.posted) + days * DAY))}.`);
+    }
+  }
+  if (row.status === 'posted' && !row.url) out.push('Post link is missing.');
+  return out;
+}
+
+export function nextAction(row, ch, focusName) {
+  if (row.next) return row.next;
+  switch (row.status) {
+    case 'draft': return 'Read the draft';
+    case 'previewed': return 'You click Post';
+    case 'posted': return row.url ? 'Answer the comments' : 'Add the post link';
+    case 'skipped': return '';
+    default: return row.focus ? 'Write the post' : focusName ? `Adapt the ${focusName} post` : 'Pick a focus post to follow';
+  }
+}
+
+// media.sizes is free text in channels.json ("icon 280x280+ square; screenshot 1270x760"); take every WxH in it.
+const sizesOf = (md) => [...[].concat(md.sizes || []).join(' ').matchAll(/(\d+)\s*[x×]\s*(\d+)/g)].map((m) => ({ w: +m[1], h: +m[2] }));
+
+// For each target size of the channel: the closest image and what to do with it.
+export function assetFits(ch, assets) {
+  const md = ch.media || {};
+  if (md.images === false) return [];
+  const imgs = assets.filter((a) => a.kind === 'image' && a.size);
+  if (!imgs.length) return [{ target: null, asset: null, action: 'none' }];
+  const targets = sizesOf(md);
+  if (!targets.length) return [{ target: null, asset: imgs[0], action: 'fits' }];
+  return targets.map((t) => {
+    const ratio = t.w / t.h;
+    const score = (a) => Math.abs(Math.log((a.size.w / a.size.h) / ratio));
+    const best = [...imgs].sort((a, b) => score(a) - score(b) || b.size.w * b.size.h - a.size.w * a.size.h)[0];
+    const exact = best.size.w === t.w && best.size.h === t.h;
+    const action = exact ? 'fits' : score(best) < 0.02 ? 'resize' : 'crop';
+    return { target: `${t.w}x${t.h}`, asset: best, action };
+  });
+}

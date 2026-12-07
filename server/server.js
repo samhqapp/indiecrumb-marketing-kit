@@ -1,0 +1,204 @@
+// Local dashboard server. Runs on the user's Mac, serves the built React app and a small file API
+// over the marketing folder. Safety: 127.0.0.1 only, Host and Origin checks, a per-run token.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const ID = /^[a-z0-9-]+$/;
+const KEY = /^ic_sk_[0-9a-f]{48}$/; // IndieCrumb project secret key: "ic_sk_" + 24 random bytes as hex
+const IC_API = process.env.INDIECRUMB_API || 'https://crumb.samhq.app';
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.webm': 'video/webm', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.ico': 'image/x-icon' };
+const STATUS_DONE = new Set(['posted', 'skipped']);
+
+const readJSON = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Stable JSON for files agents also edit: keys sorted at every level, 2-space indent, trailing newline.
+function sorted(v) {
+  if (Array.isArray(v)) return v.map(sorted);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])]));
+  return v;
+}
+
+// Pixel size from the file header (PNG, WebP, JPEG); null when unknown.
+function imageSize(file) {
+  let b;
+  try { const fd = fs.openSync(file, 'r'); b = Buffer.alloc(65536); fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd); } catch { return null; }
+  if (b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+    const c = b.toString('ascii', 12, 16);
+    if (c === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    if (c === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+    if (c === 'VP8L') { const n = b.readUInt32LE(21); return { w: (n & 0x3fff) + 1, h: ((n >> 14) & 0x3fff) + 1 }; }
+  }
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i < b.length - 9;) {
+      if (b[i] !== 0xff) return null;
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xc3) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  }
+  return null;
+}
+
+export function keyHint(key) { return key ? `ic_sk_…${key.slice(-4)}` : null; }
+
+// Saves the key owner-only and keeps it out of git. Never logs it.
+export function saveKey(root, key) {
+  const dir = path.join(root, '.indiecrumb');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.chmodSync(dir, 0o700);
+  const file = path.join(dir, 'key');
+  fs.writeFileSync(file, key + '\n', { mode: 0o600 });
+  fs.chmodSync(file, 0o600); // writeFileSync's mode only applies when it creates the file
+  const gi = path.join(root, '.gitignore');
+  const text = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
+  if (!text.split(/\r?\n/).some((l) => l.trim() === '.indiecrumb/' || l.trim() === '.indiecrumb')) {
+    fs.writeFileSync(gi, text + (text && !text.endsWith('\n') ? '\n' : '') + '.indiecrumb/\n');
+  }
+}
+export const readKey = (root) => { try { return fs.readFileSync(path.join(root, '.indiecrumb', 'key'), 'utf8').trim() || null; } catch { return null; } };
+
+export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex') }) {
+  const appsDir = path.join(root, 'apps');
+  const planFile = (app) => path.join(appsDir, app, 'plan.json');
+  const readPlan = (app) => readJSON(planFile(app), { app, channels: {} });
+  const channels = () => { const j = readJSON(path.join(root, 'channels', 'channels.json'), []); return Array.isArray(j) ? j : j.channels || []; };
+
+  const appIds = () => { try { return fs.readdirSync(appsDir).filter((d) => ID.test(d) && fs.existsSync(planFile(d))).sort(); } catch { return []; } };
+  const isDue = (r) => r.in && r.due && r.due <= today() && !STATUS_DONE.has(r.status);
+  const apps = () => appIds().map((id) => {
+    const plan = readPlan(id);
+    const rows = Object.values(plan.channels || {}).filter((c) => c.in);
+    return { id, name: plan.name || id, total: rows.length, posted: rows.filter((c) => c.status === 'posted').length, due: rows.filter(isDue).length };
+  });
+  const due = () => {
+    const names = Object.fromEntries(channels().map((c) => [c.id, c.name]));
+    return appIds().flatMap((app) => { const p = readPlan(app); return Object.entries(p.channels || {}).filter(([, r]) => isDue(r)).map(([ch, r]) => ({ app, appName: p.name || app, channel: ch, name: names[ch] || ch, due: r.due, next: r.next || null })); });
+  };
+
+  // Top-level files plus one folder down in apps/<app>/assets/.
+  function listAssets(app) {
+    const base = path.join(appsDir, app, 'assets');
+    const out = [];
+    const walk = (dir, depth) => {
+      let names = [];
+      try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const d of names.sort((a, b) => a.name.localeCompare(b.name))) {
+        if (d.name.startsWith('.')) continue;
+        const full = path.join(dir, d.name);
+        if (d.isDirectory()) { if (depth < 1) walk(full, depth + 1); continue; }
+        const type = MIME[path.extname(d.name).toLowerCase()];
+        if (!type || !/^(image|video)\//.test(type)) continue;
+        const rel = path.relative(base, full);
+        out.push({ name: rel, url: `/files/apps/${app}/assets/${rel.split(path.sep).map(encodeURIComponent).join('/')}`, bytes: fs.statSync(full).size, kind: type.split('/')[0], size: type.startsWith('image') ? imageSize(full) : null });
+      }
+    };
+    walk(base, 0);
+    return out;
+  }
+
+  // Hosted adapter: counts live in IndieCrumb (PR #19: GET /api/v1/orgs/{org}/marketing/today, field `refs`).
+  // shortcut: that route takes a dashboard session today, not a project key; switch on when IndieCrumb accepts ic_sk_ keys there.
+  async function hostedToday() {
+    const key = readKey(root);
+    if (!key) return { ready: false, reason: 'no-key' };
+    const org = process.env.INDIECRUMB_ORG;
+    if (!org) return { ready: false, reason: 'coming' };
+    try {
+      const r = await fetch(`${IC_API}/api/v1/orgs/${encodeURIComponent(org)}/marketing/today`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+      if (r.status === 401 || r.status === 403) return { ready: false, reason: 'key-refused' };
+      if (!r.ok) return { ready: false, reason: 'down' };
+      const j = await r.json();
+      return { ready: true, refs: j.refs || [] };
+    } catch { return { ready: false, reason: 'down' }; }
+  }
+
+  const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
+  const readBody = (req) => new Promise((ok, fail) => { let s = ''; req.on('data', (c) => { s += c; if (s.length > 1e6) { fail(new Error('too big')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { fail(e); } }); });
+  const serveFile = (res, base, rel, fallback) => {
+    let full = path.resolve(base, decodeURIComponent(rel));
+    if (!full.startsWith(base + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      if (!fallback) return send(res, 404, { error: 'not found' });
+      full = fallback;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(full).pipe(res);
+  };
+
+  const cookieName = () => `ickit_${server.address()?.port}`;
+  const same = (a, b) => typeof a === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const cookie = (req) => (req.headers.cookie || '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === cookieName())?.[1];
+
+  // Blocks DNS rebinding (Host), other sites (Origin, Sec-Fetch-Site) and other local users (token).
+  // Returns null when the request may go on, else [status, text].
+  function guard(req) {
+    const port = server.address()?.port;
+    const host = req.headers.host || '';
+    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return [403, 'local only'];
+    const site = req.headers['sec-fetch-site'];
+    if (site && site !== 'same-origin' && site !== 'none') return [403, 'local only'];
+    const origin = req.headers.origin;
+    if (origin && origin !== `http://${host}`) return [403, 'local only'];
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      if (!origin || !/^application\/json/.test(req.headers['content-type'] || '')) return [403, 'local only'];
+    }
+    return null;
+  }
+
+  async function handle(req, res) {
+    const bad = guard(req);
+    if (bad) { res.writeHead(bad[0], { 'Content-Type': 'text/plain' }); return res.end(bad[1]); }
+    const url = new URL(req.url, 'http://x');
+    const p = url.pathname;
+    const t = url.searchParams.get('t');
+    if (t !== null) {
+      if (!same(t, token)) { res.writeHead(401, { 'Content-Type': 'text/plain' }); return res.end('Wrong link. Open the link the start command printed.'); }
+      res.writeHead(302, { 'Set-Cookie': `${cookieName()}=${token}; HttpOnly; SameSite=Strict; Path=/`, Location: '/', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    if (!same(cookie(req), token)) {
+      res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('<!doctype html><meta charset="utf-8"><title>Marketing kit</title><body style="font:16px -apple-system,sans-serif;padding:40px;color-scheme:light dark">Open the link that the start command printed in the terminal. It holds a one-time token.</body>');
+    }
+    try {
+      if (p.startsWith('/files/apps/')) {
+        const m = p.match(/^\/files\/apps\/([a-z0-9-]+)\/assets\/(.+)$/);
+        return m ? serveFile(res, path.join(appsDir, m[1], 'assets'), m[2]) : send(res, 404, { error: 'not found' });
+      }
+      if (!p.startsWith('/api/')) return serveFile(res, dist, p === '/' ? 'index.html' : p.slice(1), path.join(dist, 'index.html'));
+      if (p === '/api/state') { const key = readKey(root); return send(res, 200, { folder: path.basename(root), key: keyHint(key) }); }
+      if (p === '/api/key' && req.method === 'PUT') {
+        const { key } = await readBody(req);
+        const k = String(key || '').trim();
+        if (!KEY.test(k)) return send(res, 400, { error: 'That is not an IndieCrumb server key. It starts with ic_sk_ and has 48 more letters and numbers.' });
+        saveKey(root, k);
+        return send(res, 200, { key: keyHint(k) });
+      }
+      if (p === '/api/apps') return send(res, 200, apps());
+      if (p === '/api/due') return send(res, 200, due());
+      if (p === '/api/channels') return send(res, 200, channels());
+      if (p === '/api/hosted/today') return send(res, 200, await hostedToday());
+      let m = p.match(/^\/api\/assets\/([a-z0-9-]+)$/);
+      if (m) return send(res, 200, listAssets(m[1]));
+      m = p.match(/^\/api\/plan\/([a-z0-9-]+)$/);
+      if (m && req.method === 'GET') return send(res, 200, readPlan(m[1]));
+      if (m && req.method === 'PUT') {
+        const body = await readBody(req);
+        if (!body || typeof body.channels !== 'object') return send(res, 400, { error: 'plan needs a channels object' });
+        body.app = m[1];
+        fs.mkdirSync(path.dirname(planFile(m[1])), { recursive: true });
+        fs.writeFileSync(planFile(m[1]), JSON.stringify(sorted(body), null, 2) + '\n');
+        return send(res, 200, readPlan(m[1]));
+      }
+      return send(res, 404, { error: 'unknown route' });
+    } catch (e) {
+      return send(res, 500, { error: e.message });
+    }
+  }
+
+  const server = http.createServer((req, res) => { handle(req, res); });
+  return { server, token };
+}

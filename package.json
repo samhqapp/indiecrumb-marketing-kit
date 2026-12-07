@@ -1,0 +1,23 @@
+{
+  "name": "create-indiecrumb-marketing",
+  "version": "0.1.0",
+  "description": "Make a marketing folder that your coding agent runs, with a local dashboard. Pairs with IndieCrumb.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "create-indiecrumb-marketing": "bin/kit.js" },
+  "files": ["bin", "server", "template", "dist"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "prepack": "vite build"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.108.5",
+    "@tanstack/react-router": "^1.171.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,196 @@
+import { StrictMode, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createRootRoute, createRoute, createRouter, Link, Navigate, Outlet, RouterProvider, useNavigate, useParams } from '@tanstack/react-router';
+import { local, useApps, useKitState, usePlan } from './data.js';
+import { Scroll } from './ui.jsx';
+import { ChannelsStep, PlanStep, TrackStep, AssetsStep } from './steps.jsx';
+import './styles.css';
+
+const STEPS = [
+  { id: 'channels', n: '1', label: 'Channels' },
+  { id: 'plan', n: '2', label: 'Plan' },
+  { id: 'track', n: '3', label: 'Track' },
+  { id: 'assets', n: '', label: 'Assets' },
+];
+const IC_SETTINGS = 'https://indiecrumb.samhq.app/dash/settings';
+const remember = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+// ---------- Desktop alerts: a browser notification per due row, once a day, while the dashboard is open ----------
+const canNotify = typeof Notification !== 'undefined';
+function useDueAlerts() {
+  const [perm, setPerm] = useState(canNotify ? Notification.permission : 'denied');
+  const { data: due = [] } = useQuery({ queryKey: ['due'], queryFn: local.due, refetchInterval: 5 * 60000 });
+  useEffect(() => {
+    if (perm !== 'granted') return;
+    for (const d of due) {
+      const k = `alerted:${d.app}:${d.channel}:${new Date().toISOString().slice(0, 10)}`;
+      if (remember(k)) continue;
+      store(k, '1');
+      new Notification(`${d.name}: due today`, { body: `${d.appName}. ${d.next || 'The next step is due.'}`, tag: `${d.app}:${d.channel}` });
+    }
+  }, [due, perm]);
+  const ask = () => Notification.requestPermission().then(setPerm);
+  return { perm, ask, count: due.length };
+}
+
+function AlertsRow() {
+  const { perm, ask, count } = useDueAlerts();
+  return (
+    <div className="side-foot-row">
+      <span className="side-foot-label">Desktop alerts</span>
+      {perm === 'granted' && <span className="side-foot-val">{count ? `${count} due today` : 'On'}</span>}
+      {perm === 'default' && <button type="button" className="btn" onClick={ask}>Turn on</button>}
+      {perm === 'denied' && <span className="side-foot-val" title="Allow notifications for this page in the browser's site settings">Blocked</span>}
+    </div>
+  );
+}
+
+function Sidebar() {
+  const { data: apps = [] } = useApps();
+  const { data: state } = useKitState();
+  const { appId } = useParams({ strict: false });
+  return (
+    <aside className="sidebar">
+      <div className="side-head">Apps</div>
+      <Scroll className="side-scroll">
+        <nav className="src-list">
+          {apps.map((a) => (
+            <Link key={a.id} to="/app/$appId/$step" params={(p) => ({ appId: a.id, step: p.step || 'channels' })} className="src-row" data-on={a.id === appId || undefined}>
+              <span className="src-icon letter" aria-hidden>{a.name.slice(0, 1).toUpperCase()}</span>
+              <span className="src-name">{a.name}</span>
+              <span className="src-count" title={`${a.posted} posted of ${a.total} ticked channels`}>{a.posted}/{a.total}</span>
+            </Link>
+          ))}
+          {!apps.length && <div className="side-empty">No apps yet.</div>}
+        </nav>
+      </Scroll>
+      <div className="side-foot">
+        <Link to="/setup" className="side-foot-row link">
+          <span className="side-foot-label">IndieCrumb</span>
+          <span className="side-foot-val">{state?.key ? state.key : 'Not connected'}</span>
+        </Link>
+        <AlertsRow />
+      </div>
+    </aside>
+  );
+}
+
+// ---------- Setup card ----------
+function Setup() {
+  const { data: state } = useKitState();
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [key, setKey] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    try {
+      await local.saveKey(key);
+      setKey('');
+      await qc.invalidateQueries();
+    } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  const done = () => { store('setup-skipped', '1'); nav({ to: '/' }); };
+  return (
+    <main className="main">
+      <header className="toolbar"><div className="tb-title"><h1>Setup</h1></div></header>
+      <Scroll className="content">
+        <div className="page">
+          <section className="setup">
+            <h2>Connect IndieCrumb</h2>
+            <p className="setup-lead">Your plans and posts stay in this folder. IndieCrumb adds what has to be online: visits and buys per channel, post scores, and one inbox for every comment.</p>
+            {state?.key && <div className="setup-ok"><span className="dot" style={{ background: 'var(--green)' }} />Connected with <code>{state.key}</code>. Paste a new key below to replace it.</div>}
+            <ol className="setup-steps">
+              <li>Open <a href={IC_SETTINGS} target="_blank" rel="noreferrer">IndieCrumb › Settings › Server keys</a>.</li>
+              <li>Click <b>New key</b> and copy it. IndieCrumb shows it only once.</li>
+              <li>Paste it here and click Save.</li>
+            </ol>
+            <form className="setup-form" onSubmit={save}>
+              <input className="field big" type="password" name="indiecrumb-key" autoComplete="off" spellCheck={false} placeholder="ic_sk_..." aria-label="IndieCrumb server key"
+                value={key} onChange={(e) => { setKey(e.target.value); setErr(''); }} />
+              <button type="submit" className="btn primary big" disabled={!key.trim() || busy}>Save</button>
+            </form>
+            <p className={err ? 'setup-err' : 'setup-note'}>{err || 'Saved to .indiecrumb/key on this Mac. Only you can read the file, git ignores it, and the dashboard never shows it again.'}</p>
+            <div className="setup-foot">
+              <button type="button" className="link-btn" onClick={done}>{state?.key ? 'Back to the plan' : 'Skip for now. Use the files only.'}</button>
+            </div>
+          </section>
+        </div>
+      </Scroll>
+    </main>
+  );
+}
+
+// ---------- Plan views ----------
+function Toolbar({ app, step, plan }) {
+  const rows = Object.values(plan?.channels || {}).filter((r) => r.in);
+  return (
+    <header className="toolbar">
+      <div className="tb-title"><h1>{app?.name || ''}</h1></div>
+      <nav className="seg" aria-label="Steps">
+        {STEPS.map((s) => (
+          <Link key={s.id} to="/app/$appId/$step" params={{ appId: app?.id || '', step: s.id }} className="seg-item" data-on={s.id === step || undefined}>
+            {s.n && <span className="seg-n">{s.n}</span>}<span className="seg-text" data-label={s.label}>{s.label}</span>
+          </Link>
+        ))}
+      </nav>
+      <div className="tb-read">
+        <span>{rows.length} ticked</span><span className="sep">·</span>
+        <span>{rows.filter((r) => r.focus).length} focus</span><span className="sep">·</span>
+        <span>{rows.filter((r) => r.status === 'posted').length} posted</span>
+      </div>
+    </header>
+  );
+}
+
+function AppView() {
+  const { appId, step } = useParams({ from: '/app/$appId/$step' });
+  const { data: apps = [] } = useApps();
+  const { data: plan } = usePlan(appId);
+  const app = apps.find((a) => a.id === appId);
+  const View = { channels: ChannelsStep, plan: PlanStep, track: TrackStep, assets: AssetsStep }[step] || ChannelsStep;
+  return (
+    <main className="main">
+      <Toolbar app={app} step={step} plan={plan} />
+      <Scroll className="content" key={`${appId}-${step}`}>
+        <div className="page">{plan ? <View app={appId} plan={plan} /> : <div className="placeholder" />}</div>
+      </Scroll>
+    </main>
+  );
+}
+
+function Index() {
+  const { data: state } = useKitState();
+  const { data: apps } = useApps();
+  if (!state || !apps) return <main className="main" />;
+  if (!state.key && !remember('setup-skipped')) return <Navigate to="/setup" replace />;
+  if (apps.length) return <Navigate to="/app/$appId/$step" params={{ appId: apps[0].id, step: 'channels' }} replace />;
+  return (
+    <main className="main">
+      <header className="toolbar"><div className="tb-title"><h1>Marketing</h1></div></header>
+      <div className="empty-big">
+        <h2>No app yet</h2>
+        <p>Tell your agent: "Add my app" with its name and website. It makes <code>apps/&lt;app&gt;/plan.json</code> and the app shows up here.</p>
+      </div>
+    </main>
+  );
+}
+
+const rootRoute = createRootRoute({ component: () => (<div className="window"><Sidebar /><Outlet /></div>) });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: Index });
+const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: Setup });
+const appRoute = createRoute({ getParentRoute: () => rootRoute, path: '/app/$appId/$step', component: AppView });
+const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, setupRoute, appRoute]) });
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true, staleTime: 2000 } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  </StrictMode>,
+);

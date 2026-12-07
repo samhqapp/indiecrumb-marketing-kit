@@ -1,0 +1,4463 @@
+[
+  {
+    "id": "alternativeto",
+    "name": "AlternativeTo",
+    "type": "Directory",
+    "url": "https://alternativeto.net",
+    "submit_url": "https://alternativeto.net/software/add/",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Developers may list their own app; user profiles for advertising and fake likes are banned",
+    "rules": [
+      "Submit via 'Suggest new application' (top right) after sign-in; fill Platforms, License, Description, Tags. Listing is free.",
+      "Normal queue holds several thousand apps; no review date promised. Priority review is a paid one-time fee, usually 1-2 business days. Price shown at checkout.",
+      "Paying buys faster review, not approval, and does not change rank or likes. Fee is not refunded after review.",
+      "No links, emails or phone numbers in the description. Use the URL fields. UTM tags on the official link are discouraged.",
+      "Unreleased apps (coming soon, closed beta, early access) are not accepted; open or public beta probably is.",
+      "English only. App page icon: square PNG or SVG, 280x280 or bigger, transparent background.",
+      "Developers can request developer access to edit their own app page without review. Links are nofollow.",
+      "Do not incentivize upvotes or make fake accounts; it can drop the app in rank or remove it. Email: hello@alternativeto.net."
+    ],
+    "title_format": "App name; add a distinguishing word if a same-name app exists (example: 'Mercury Reader')",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": "icon 280x280+ square PNG/SVG transparent; screenshot size not stated",
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": "Free account (Google, GitHub, Apple or email), age 16+; one account only",
+    "cost": "free tier + paid",
+    "cadence": "n/a, listing is permanent",
+    "checked": "2026-12-06",
+    "source": [
+      "https://alternativeto.net/faq/",
+      "https://alternativeto.net/terms/",
+      "https://alternativeto.net/about/",
+      "https://alternativeto.net/software/add/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "hacker-news",
+    "name": "Hacker News",
+    "type": "Launch",
+    "url": "https://news.ycombinator.com",
+    "submit_url": "https://news.ycombinator.com/submit",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "OK to post your own work part of the time; HN is not primarily for promotion",
+    "rules": [
+      "Title must begin with 'Show HN'. Every Show HN appears on shownew; it reaches the show page after a small points threshold.",
+      "Must be something people can try on their computer. Landing pages, sign-up pages and newsletters are off topic.",
+      "Make it easy to try, ideally without signups or emails. If it is not ready to try, do not post yet.",
+      "Project must be non-trivial, personally made by you, and you must be around to discuss it.",
+      "New features and point releases ('Foo 1.3.1 is out') are not substantive enough. A major overhaul is probably ok.",
+      "Never ask friends to upvote or comment. Never use uppercase or exclamation points in the title.",
+      "Do not use generated text in posts or comments, and do not automate posting. Do not delete and repost.",
+      "Questions to the team go to hn@ycombinator.com, not into a post."
+    ],
+    "title_format": "Show HN: <name> - <plain description>; no uppercase, no exclamation points, no marketing words; max title length not stated on the pages read",
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "HN account needed to submit (not stated on the pages read); new accounts not checked",
+    "cost": "free",
+    "cadence": "Not stated; guidelines say to post own work only part of the time",
+    "checked": "2026-12-06",
+    "source": [
+      "https://news.ycombinator.com/showhn.html",
+      "https://news.ycombinator.com/newsguidelines.html"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "macrumors-forums",
+    "name": "MacRumors Forums",
+    "type": "Forum",
+    "url": "https://forums.macrumors.com",
+    "submit_url": "https://macrumors.zendesk.com/hc/en-us/articles/201294426-Guidelines-for-Software-Developers",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Unpaid promotion allowed for macOS/iOS developers in the Software Discussion Forums only; ad-free elsewhere",
+    "rules": [
+      "Post only in your own thread in the Mac Apps and Mac App Store forum (or other listed Software Discussion Forums). Elsewhere is ad-free.",
+      "At most one thread per app, or per major release, per platform. Give later news (minor releases, price changes, sales) in that thread.",
+      "Use a thread title that reflects the app name. Say clearly you are the developer and name your company, with URL.",
+      "Fill in the 'About you' and 'Website' fields in Account details to show you are a developer.",
+      "Promo codes and license keys go only in the Code Sharing and Software Promos forum. Giveaways too.",
+      "Do not bump your thread without something new to say. Do not post as a consumer: shilling gets a ban.",
+      "Do not use your thread for long customer service; point to your support URL. One account only, not shared.",
+      "Outside these forums, self-promo links are allowed only in your signature and Account Details. Paid advertising also exists."
+    ],
+    "title_format": "App name in the title",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": "YouTube embed allowed via media tag; no limit stated"
+    },
+    "links_allowed": "body",
+    "account_needs": "Free registration, one account per person, site meant for 18+ (under 18 with adult supervision, under 13 barred); no minimum account age or post count stated for developers. General rule: new users without forum history should not post links",
+    "cost": "free",
+    "cadence": "One thread per app or major release per platform",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macrumors.zendesk.com/hc/en-us/articles/201294426-Guidelines-for-Software-Developers",
+      "https://macrumors.zendesk.com/hc/en-us/articles/201265337-Forum-Rules",
+      "https://forums.macrumors.com/help/terms"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "product-hunt",
+    "name": "Product Hunt",
+    "type": "Launch",
+    "url": "https://www.producthunt.com",
+    "submit_url": "https://www.producthunt.com/posts/new",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Makers launch their own product; asking for upvotes breaks the rules",
+    "rules": [
+      "Name up to 40 characters, name only: no tagline, no emoji. Tagline up to 60 characters. Description up to 500.",
+      "Ask for feedback, never for upvotes. 'Please upvote' breaks the rules.",
+      "No hype in the tagline such as 'the best' or '#1'.",
+      "Maker comment (first comment) up to 5,000 characters, pinned at the top. Explain who you are, why you built it, ask a question.",
+      "Launch day starts at midnight Pacific Time and runs the full day. Schedule up to 30 days ahead.",
+      "Scheduled launches are reviewed before going live; incomplete ones can be removed. Drafts are not reviewed.",
+      "Same link launched in the last two months: you are asked to request a relaunch.",
+      "Use a direct product link, no link shorteners. 1 to 3 launch tags required."
+    ],
+    "title_format": "Name (max 40 chars) + tagline (max 60 chars)",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "gallery 1270x760 (min 1 image); logo/thumbnail 240x240 JPG/PNG/GIF up to 2MB, GIF animates on hover only",
+      "video_max": "optional; no length or size limit stated on the page"
+    },
+    "links_allowed": "body",
+    "account_needs": "Personal Product Hunt account to submit; co-makers should create accounts well before launch day",
+    "cost": "free",
+    "cadence": "One launch per product; relaunch needs a request if same link launched within 2 months",
+    "checked": "2026-12-06",
+    "source": [
+      "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-apple",
+    "name": "r/apple",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/apple/",
+    "submit_url": "https://www.reddit.com/r/apple/submit",
+    "members": 6510501,
+    "self_promo": "limited",
+    "self_promo_note": "Developers only, Sundays (California time), self-post only. Needs active participation first. Bare app links not allowed.",
+    "rules": [
+      "Self-promotion is allowed only on Sundays (California time), by developers, as a self-post.",
+      "Include real information about the app. Simply linking the app is no longer allowed.",
+      "Active participation: at least 5 posts or comments in r/Apple in the past month, not about your app.",
+      "No more than 10% of your posts and comments may be self-promotion.",
+      "No self-promotion of your own blog, website or videos; no surveys.",
+      "Posting promo every week or using an account only for promo gets an immediate ban and app blacklist.",
+      "There is no megathread. Post your app as a normal self-post.",
+      "Images and videos must go in a self-post, not as a direct link."
+    ],
+    "title_format": null,
+    "flair": "Promo Sunday",
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "5+ posts or comments in r/Apple in the past month, unrelated to your app",
+    "cost": "free",
+    "cadence": "Sundays (California time); not every week",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/apple/about/rules",
+      "https://www.reddit.com/r/apple/about.json",
+      "https://www.reddit.com/r/apple/wiki/rules"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macapps",
+    "name": "r/macapps",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/macapps/",
+    "submit_url": "https://www.reddit.com/r/macapps/submit",
+    "members": 266817,
+    "self_promo": "limited",
+    "self_promo_note": "Main feed needs 200+ karma, 60+ day account, pricing flair and 4 labels. Else use the App Pile megathread. 1 app post per 30 days.",
+    "rules": [
+      "First open the r/macapps page, click the (...) menu, tap 'Read the Rules'. Without this, posts are auto-removed.",
+      "Main feed needs 200+ Reddit karma, an account 60+ days old, and a verified email.",
+      "Body needs four labels: Problem (one sentence), Comparison (2 best rivals, not Apple's), Pricing (amounts + link), Trust.",
+      "Trust is one of: Mac App Store; Dev Flair (500+ sub karma); GitHub 100+ stars or LinkedIn; Website + LinkedIn + Privacy Policy, app notarized.",
+      "Saturated categories, including menu bar system and battery monitors, reach main feed only via Mac App Store, Dev Flair or App Pile top 3.",
+      "Pricing flair is required. Lifetime beats Subscription beats Free. Any paid option means not Free. Open source: start title with [OS].",
+      "One app post per developer per 30 days, even if removed; updates count. Always say it is your app.",
+      "Links only to Mac App Store, own website or GitHub. No shortened or affiliate links. Missing label or flair: repost within 48 hours."
+    ],
+    "title_format": "No fixed pattern. Open source: prefix [OS]. App Pile top 3 winners add 1st/2nd/3rd medal emoji at the end of the title.",
+    "flair": "Required: Lifetime, Subscription or Free (pick by what the core app needs). Others: Help, Tip, Request, Review, Deal, News.",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "200+ Reddit karma, 60+ days old, verified email, Read the Rules done. Dev Flair needs 500+ r/macapps karma plus mod review.",
+    "cost": "free",
+    "cadence": "1 app post per developer per 30 days; App Pile: 1 entry per month",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/macapps/about/rules",
+      "https://www.reddit.com/r/macapps/about.json",
+      "https://www.reddit.com/r/macapps/comments/1xo5ky1/",
+      "https://www.reddit.com/r/macapps/comments/1smg62t/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macappscout",
+    "name": "r/MacAppScout",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/MacAppScout/",
+    "submit_url": "https://www.reddit.com/r/MacAppScout/submit",
+    "members": 4384,
+    "self_promo": "allowed",
+    "self_promo_note": "Developers are welcome. Disclose you made it and explain why, what problem, pricing, and how it fits next to other apps.",
+    "rules": [
+      "Keep it Mac focused: Mac apps and macOS software.",
+      "App developers are welcome to share their own app. Disclose your affiliation in the post.",
+      "Promotion must add value: why you built it, what problem it solves, what it does, pricing, how it differs from existing apps.",
+      "Add screenshots or a short demo. No clickbait or misleading claims.",
+      "No spam; stick to macOS app talk."
+    ],
+    "title_format": null,
+    "flair": "Free, Lifetime or Subscription (matches pricing). Others: Discussion, News, App Collection.",
+    "media": {
+      "images": false,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/MacAppScout/about/rules",
+      "https://www.reddit.com/r/MacAppScout/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macgaming",
+    "name": "r/macgaming",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/macgaming/",
+    "submit_url": "https://www.reddit.com/r/macgaming/submit",
+    "members": 300135,
+    "self_promo": "limited",
+    "self_promo_note": "Allowed once a day with a detailed description, trailers or screenshots. Use the Self promotion flair.",
+    "rules": [
+      "Self-promotion is limited to once daily. Give a detailed description, trailers or screenshots.",
+      "Posts must be properly formatted. Approved posters can ask the mods for more daily posts.",
+      "Advice posts must list the specs of your Mac.",
+      "Read the FAQ and point users to it.",
+      "Search before posting about a specific game; one thread per game per 48 hours.",
+      "No piracy."
+    ],
+    "title_format": null,
+    "flair": "Self promotion",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "once daily",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/macgaming/about/rules",
+      "https://www.reddit.com/r/macgaming/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macos",
+    "name": "r/MacOS",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/MacOS/",
+    "submit_url": "https://www.reddit.com/r/MacOS/submit",
+    "members": 663417,
+    "self_promo": "limited",
+    "self_promo_note": "Promo only on Saturdays (UTC), and only for Mac App Store apps or reputable GitHub repos. Direct-download apps do not qualify.",
+    "rules": [
+      "Promotional posts are allowed only on Saturdays (UTC). On any other day they are removed.",
+      "Promo is limited to apps on the official Mac App Store or reputable, established GitHub repos.",
+      "GitHub links go through automated security checks (GitHub-Guard).",
+      "No spam or piracy; no bots.",
+      "No reposts: check the new queue before you post.",
+      "No beta posts, no selling or trading devices, no politics or religion, no NSFW."
+    ],
+    "title_format": null,
+    "flair": "Developer Saturday",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Saturdays UTC only",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/MacOS/about/rules",
+      "https://www.reddit.com/r/MacOS/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macosapps",
+    "name": "r/MacOSApps",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/MacOSApps/",
+    "submit_url": "https://www.reddit.com/r/MacOSApps/submit",
+    "members": 30097,
+    "self_promo": "limited",
+    "self_promo_note": "Developers welcome but must follow rules 4 to 13: intro, value, notarization status, privacy link, AI disclosure.",
+    "rules": [
+      "Need at least 5 comment karma in r/MacOSApps, or AutoMod removes the post.",
+      "Same app can be submitted once. Add new gift codes in the original post.",
+      "Include clear description, a link and a privacy notice. Developers must also write who they are and why they built it.",
+      "Explain the specific value and how it fits next to existing apps. No 'only app that does X' claims.",
+      "If distributed outside the Mac App Store, state clearly whether the app is notarized.",
+      "Strongly encouraged: link a clear Privacy Policy and explain what data is collected.",
+      "If AI wrote a big part of the code, UI assets or post text, say so in the intro.",
+      "English only. No cloned branding or UI from other developers."
+    ],
+    "title_format": null,
+    "flair": "Pick a category flair, e.g. Utilities, Productivity or Dev Tools.",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "5 comment karma in r/MacOSApps",
+    "cost": "free",
+    "cadence": "One submission per app",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/MacOSApps/about/rules",
+      "https://www.reddit.com/r/MacOSApps/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "x-twitter",
+    "name": "X / Twitter",
+    "type": "Social",
+    "url": "https://x.com",
+    "submit_url": "https://x.com/compose/post",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Own account posts; video must follow the X Rules",
+    "rules": [
+      "Free account video: up to 140 seconds, up to 512MB.",
+      "X Premium: up to 4 hours at 1080p on web and iOS, 16GB max. Over 2 hours must be 720p. Android: up to 10 minutes.",
+      "Photos up to 5MB. GIF, JPEG, PNG only; BMP and TIFF not accepted.",
+      "Animated GIF up to 5MB on mobile, 15MB on web.",
+      "Single photo with aspect ratio between 2:1 and 3:4 shows in full in the post.",
+      "Standard post is 280 characters; longer posts up to 25,000 characters. Photos and GIFs do not count toward the limit.",
+      "Video can use clickable timestamps (max 50) on posts with exactly one video; clickable on iOS only for now."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "image ratio 2:1 to 3:4 shown in full; photo max 5MB; GIF max 5MB mobile / 15MB web; JPEG/PNG/GIF; video resolution for free accounts not stated",
+      "video_max": "free: 140 s, 512MB; Premium: 4 h 1080p, 16GB (web/iOS), 10 min on Android"
+    },
+    "links_allowed": "body",
+    "account_needs": "X account; Premium for long videos and long posts",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://help.x.com/en/using-x/x-videos",
+      "https://help.x.com/en/using-x/premium-longer-videos",
+      "https://help.x.com/en/using-x/posting-gifs-and-pictures",
+      "https://help.x.com/en/using-x/types-of-posts"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "type": "Social",
+    "url": "https://www.youtube.com",
+    "submit_url": "https://studio.youtube.com",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Own channel; thumbnails and titles must follow Community Guidelines",
+    "rules": [
+      "Title up to 100 characters. Description up to 5,000 characters.",
+      "Custom thumbnail: 3840x2160 recommended, minimum width 640 px, 16:9, up to 50MB.",
+      "Custom thumbnail needs a verified account.",
+      "Max upload: 256GB or 12 hours, whichever is less. Videos over 15 minutes need a verified account.",
+      "Standard aspect ratio is 16:9 on computer; other ratios (vertical, square) are fitted by the player."
+    ],
+    "title_format": "Max 100 characters",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": 1,
+      "sizes": "thumbnail 3840x2160 (min width 640), 16:9, up to 50MB",
+      "video_max": "256GB or 12 hours, whichever is less; over 15 min needs verified account"
+    },
+    "links_allowed": "body",
+    "account_needs": "Google account and YouTube channel; phone verification for custom thumbnails and videos over 15 minutes",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://support.google.com/youtube/answer/72431",
+      "https://support.google.com/youtube/answer/71673",
+      "https://support.google.com/youtube/answer/57404",
+      "https://support.google.com/youtube/answer/1722171"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "9to5mac-indie-app-spotlight",
+    "name": "9to5Mac",
+    "type": "Publication",
+    "url": "https://9to5mac.com/",
+    "submit_url": "https://9to5mac.com/guides/indie-app-spotlight/",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Indie App Spotlight asks developers with a new app or major update to email Michael Burkhardt.",
+    "rules": [
+      "Indie App Spotlight is a weekly series by Michael Burkhardt; submissions go to michaelb@9to5mac.com.",
+      "Page asks for indie iOS app developers with a new app, a major update, or an interesting app. Mac apps are not named.",
+      "News tips: tips@9to5mac.com (written 'tips [at] 9to5mac.com' on the contact page).",
+      "Advertising and sponsorship is separate: ads@9to5mac.com. Webmaster: webmaster@9to5mac.com.",
+      "Submitting a tip is permission to publish and syndicate it."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "weekly series",
+    "checked": "2026-12-06",
+    "source": [
+      "https://9to5mac.com/guides/indie-app-spotlight/",
+      "https://9to5mac.com/contact/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "awesome-mac",
+    "name": "Awesome Mac",
+    "type": "GitHub",
+    "url": "https://github.com/jaywcjlove/awesome-mac",
+    "submit_url": "https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No self-promo rule on the page. Paid apps are listed with no icon (OSS and FREE icons mark open source and free).",
+    "rules": [
+      "One pull request or issue per suggestion; search first so it is not a duplicate.",
+      "Add the entry in alphabetical order inside the right category in README.md and update Contents if needed.",
+      "Link format: [App Name](link) with title casing; description is one short sentence.",
+      "Icons after the text: OSS open source, FREE free, APP App Store link, NAT native app. Paid apps get no FREE.",
+      "Guideline text asks for no trailing whitespace, a useful PR title, and checked spelling.",
+      "AI-assisted PRs follow the same rules; the repo's AI skill also syncs the entry across README.md, -zh, -ja, -ko.",
+      "No minimum stars or closed-source rule is stated."
+    ],
+    "title_format": "Add <App Name>",
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "GitHub account",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://raw.githubusercontent.com/jaywcjlove/awesome-mac/master/docs/CONTRIBUTING.md",
+      "https://raw.githubusercontent.com/jaywcjlove/awesome-mac/master/README.md",
+      "https://raw.githubusercontent.com/jaywcjlove/awesome-mac/master/.github/ISSUE_TEMPLATE/NEW_ADDITION_TO_LIST.yml"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "awesome-macos",
+    "name": "Awesome macOS",
+    "type": "GitHub",
+    "url": "https://github.com/iCHAIT/awesome-macOS",
+    "submit_url": "https://github.com/iCHAIT/awesome-macOS/blob/master/.github/contributing.md",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No self-promo rule. The PR template asks why the project should be added.",
+    "rules": [
+      "Commercial apps must offer a free trial so maintainers can check them. A trial inside a bundle such as Setapp does not count.",
+      "No Electron apps. No AI prompt wrappers or apps whose main job is talking to LLMs or chatbots.",
+      "Order link titles alphabetically in each category; capitalize titles; end every description with a full stop.",
+      "Keep the description short and not self-evident; fill the PR template or the PR is closed.",
+      "Free apps with no charge get the Freeware symbol; open source apps get the OSS symbol linked to source.",
+      "No referrer query strings or tracking in the URL. One PR per suggestion.",
+      "Primary link points to the app website. No minimum star count is stated."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "GitHub account",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://github.com/iCHAIT/awesome-macOS/blob/master/.github/contributing.md (via gh api)",
+      "https://github.com/iCHAIT/awesome-macOS/blob/master/.github/PULL_REQUEST_TEMPLATE.md (via gh api)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "dev-community",
+    "name": "DEV Community",
+    "type": "Blog",
+    "url": "https://dev.to",
+    "submit_url": "https://dev.to/new",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Content must not be designed primarily for promotion or backlinks (Terms, Content Policy).",
+    "rules": [
+      "Cover image best size is 1000 x 420, set by URL in front matter or the editor.",
+      "Up to four comma-separated tags per post.",
+      "Use a clear, descriptive title with relevant keywords; no character limit is stated.",
+      "Front matter supports canonical_url for cross-posts.",
+      "Content must be on-topic, high quality, and not designed primarily for promotion or backlinks.",
+      "Do not use level 1 headings in the body; the title is the H1.",
+      "Embeds via {% embed URL %} for YouTube, GitHub, X and more."
+    ],
+    "title_format": "Clear, descriptive, with keywords; no limit stated",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": null,
+      "sizes": "cover 1000x420",
+      "video_max": "YouTube embed via link; no limit stated"
+    },
+    "links_allowed": "body",
+    "account_needs": "Free DEV account.",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://dev.to/p/editor_guide",
+      "https://dev.to/terms",
+      "https://dev.to/code-of-conduct"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "homebrew-cask",
+    "name": "Homebrew Cask",
+    "type": "GitHub",
+    "url": "https://github.com/Homebrew/homebrew-cask",
+    "submit_url": "https://docs.brew.sh/Adding-Software-to-Homebrew",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Self-submission is allowed but needs higher notability: 90 forks, 90 watchers or 225 stars, instead of 30, 30 or 75.",
+    "rules": [
+      "Notability: a GitHub repo needs at least 30 forks, 30 watchers or 75 stars; for the owner's own submission 90, 90 or 225.",
+      "Without a public code repo, a self-submission is not auto-rejected; the author must show notability evidence in the PR.",
+      "A repository under 30 days old is normally not eligible. Software needs a public presence and a homepage.",
+      "Must be actively maintained, and a new cask needs a working livecheck (no skip).",
+      "Apps must pass Homebrew's Gatekeeper checks and work on the latest macOS; no disabling SIP or Gatekeeper.",
+      "A trial is fine if the same download activates as the full version. Free with optional paid features is eligible.",
+      "Download must come from the developer or an endorsed source. Run brew audit --new --cask and brew style first.",
+      "Software that misses the official bar can live in a third-party tap."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "GitHub account",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://docs.brew.sh/Adding-Software-to-Homebrew",
+      "https://docs.brew.sh/Acceptable-Casks",
+      "https://docs.brew.sh/Package-Acceptance-Policy"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "indiemacapps",
+    "name": "IndieMacApps",
+    "type": "Directory",
+    "url": "https://indiemacapps.com/",
+    "submit_url": "https://indiemacapps.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Developers submit their own app for editorial review; sending does not guarantee acceptance.",
+    "rules": [
+      "Free route is reviewed in order and published in a weekly slot; current wait is about 3-4 months.",
+      "Priority Review: review within 2 workdays and a Featured launch week; listed $19, promo $5.",
+      "Sponsored placement (720 hours) listed $29, promo $9; Priority plus sponsored bundle listed $39, promo $12.",
+      "Needs an app icon and at least 2 screenshots, with permission to use them; name max 120 characters.",
+      "Description max 1500 characters, plain text, no links; optional demo video must be a YouTube link.",
+      "Form asks for app technology, Apple silicon/Intel support, pricing, trial terms, open-source and AI/data handling.",
+      "Sign in with email; an AI prompt can prefill the form. Contact: hello@indiemacapps.com."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "icon + at least 2 screenshots (pixel size not stated)",
+      "video_max": "YouTube link only"
+    },
+    "links_allowed": "body",
+    "account_needs": "Email sign in on the submit page",
+    "cost": "free tier + paid",
+    "cadence": "Weekly launch slots",
+    "checked": "2026-12-06",
+    "source": [
+      "https://indiemacapps.com/submit",
+      "https://indiemacapps.com/submit/agent-prompt.txt",
+      "https://indiemacapps.com/contact"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "macbase",
+    "name": "MacBase",
+    "type": "Directory",
+    "url": "https://macbase.app/",
+    "submit_url": "https://macbase.app/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Free for makers to list their own app; sign in at /submit.",
+    "rules": [
+      "Listing is free; sign in, then start from a Mac App Store link, website or GitHub URL and the form drafts the entry.",
+      "Reviewed within a day (pricing page); AI review plus human check for edge cases (llms.txt).",
+      "MacBase badge on your site is optional: it gives a verified check mark and placement above unverified apps.",
+      "Each app page shows price, oldest macOS, Apple silicon support, notarization status.",
+      "Featured: $20 per 7 days, $59 per 30 days, $149 per 90 days; book by email hi@macbase.app, pay by link.",
+      "Agents can list through a personal MCP link on the dashboard.",
+      "Newsletter: weekly email of new listings."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Free MacBase account (sign in at /submit)",
+    "cost": "free tier + paid",
+    "cadence": "Weekly new-listings newsletter",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macbase.app/pricing",
+      "https://macbase.app/llms.txt",
+      "https://macbase.app/newsletter",
+      "https://macbase.app/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "macnative",
+    "name": "MacNative",
+    "type": "Directory",
+    "url": "https://macnative.io/",
+    "submit_url": "https://macnative.io/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Makers submit their own app; hand review against published guidelines. Real site is macnative.io (macnative.com is an unrelated blog).",
+    "rules": [
+      "Native or compiled-to-native only: Swift, SwiftUI, AppKit, Objective-C, Rust, C/C++, Go, Zig.",
+      "Rejects Electron, NW.js, web-only Tauri and WKWebView wrappers; Electron/Tauri with real native work is case by case.",
+      "Rejects first-draft AI-generated apps, thin clones, dead download links, and apps not updated in about a year.",
+      "Needs a square icon, at least one real screenshot, and one honest sentence on what the app does.",
+      "Free listing goes live once the MacNative badge is on your site; Launch Boost and Pro need no badge.",
+      "Free reviews run in order (95 apps in queue); Launch Boost and Pro skip ahead. Approval is never guaranteed.",
+      "Paid: Launch Boost $15 once (7 days spotlight, one newsletter mention); Pro $39 per app per month; SEO article $50.",
+      "Can also submit with an AI agent prompt; Telegram help is linked on the submit page."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": "square icon (size not stated); at least 1 screenshot; Pro has unlimited screenshots",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Submit form; upgrade is done from your profile page after submitting",
+    "cost": "free tier + paid",
+    "cadence": "Weekly Launch of the Week board (Mon-Sun UTC); community votes decide winners",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macnative.io/submit",
+      "https://macnative.io/guidelines",
+      "https://macnative.io/pricing",
+      "https://macnative.io/contact"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "macnative-newsletter",
+    "name": "MacNative Newsletter",
+    "type": "Newsletter",
+    "url": "https://macnative.io/newsletter",
+    "submit_url": "https://macnative.io/pricing",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "A newsletter mention is a paid perk, not a free pitch; the app must also pass the native guidelines.",
+    "rules": [
+      "Written by Mohsen; sent twice a month; 950+ readers; archive shows issues #1 to #3 (Oct to Nov 2026).",
+      "Covers LaunchBoard winners, open-source picks, curated finds and deals; free to subscribe.",
+      "One newsletter mention comes with Launch Boost ($15 once) or Pro ($39 per app per month); Pro also gets an X and Instagram post.",
+      "Buy by submitting the app first, then upgrading from its page in your profile; approval still needs the guidelines.",
+      "Contact: hello@macnative.io (also on the pricing page for questions)."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "App must be submitted to the MacNative directory first",
+    "cost": "paid",
+    "cadence": "Twice a month (about every 2 weeks)",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macnative.io/newsletter",
+      "https://macnative.io/pricing",
+      "https://macnative.io/contact"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "macpip",
+    "name": "MacPip",
+    "type": "Directory",
+    "url": "https://macpip.com/",
+    "submit_url": "https://macpip.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Makers list and launch their own apps; launch board ranked by votes until midnight UTC.",
+    "rules": [
+      "Listing is free with a followed link and no badge; sign in with a 6-digit email code.",
+      "Needs an app icon and 3 landscape screenshots, at least 1280 wide; it pulls them from your site when it can.",
+      "Free launch day (5 a day) needs the MacPip badge on your site as a visible followed link.",
+      "Featured launch $19.99 once: no badge, pinned in gold at top of its day, one of 3 spots a day; bundles $34.99 for 2, $49.99 for 3.",
+      "Auto scan goes live in about 5 minutes if clean; doubtful apps wait for a closer look. Mac App Store or own-site, signed and notarized.",
+      "Votes set rank, one per app per network; vote buying gets a launch removed.",
+      "Other paid spots: Friends week $9.99/week, Notch Spot $79/week, Top Spot from $100.",
+      "Contact: hello@macpip.com."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": "icon + 3 landscape screenshots, min 1280 px wide",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Email code sign in (no separate account to make first)",
+    "cost": "free tier + paid",
+    "cadence": "Daily launches; weekly MacPip Tuesday email",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macpip.com/submit",
+      "https://macpip.com/pricing",
+      "https://macpip.com/rules",
+      "https://macpip.com/faq"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "macrumors",
+    "name": "MacRumors",
+    "type": "Publication",
+    "url": "https://www.macrumors.com/",
+    "submit_url": "https://www.macrumors.com/contact.php",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "No paid or sponsored editorial. Coverage info goes to editorial through the contact page, never the ad form.",
+    "rules": [
+      "News tips: tips@macrumors.com (email link in the site header), or the anonymous form at macrumors.com/share.php.",
+      "'We don't offer any paid or sponsored editorial content.' Sponsorship is only for newsletter, podcast, YouTube and banner ads.",
+      "The sponsorship form says: do not use it to request a review; send product information for coverage to the editorial team.",
+      "Newsletter sponsorship: headline, up to 200 words, a product image and logo; sent weekly on Thursdays.",
+      "Ad budget options on the form start at $1,000 to $5,000."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "weekly newsletter (Thursdays)",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.macrumors.com/contact.php"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "macstories",
+    "name": "MacStories",
+    "type": "Publication",
+    "url": "https://www.macstories.net/",
+    "submit_url": "https://www.macstories.net/about/",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Emails to the editors are invited, but they only write about apps they have personally tested.",
+    "rules": [
+      "Contact: viticci@macstories.net (Federico Viticci, editor in chief) and johnvoorhees@macstories.net or voorhees@macstories.net (managing editor).",
+      "About page: 'We have never done and never will do paid reviews.'",
+      "They only write about apps they have personally tested and use their own screenshots; no rehash of App Store notes.",
+      "They write honest reviews including what they dislike. No leaks or rumors. No generative AI in articles.",
+      "Paid exposure is only through sponsor slots (Advertise link in the footer); no price is on the page."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.macstories.net/about/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "macupdate",
+    "name": "MacUpdate",
+    "type": "Directory",
+    "url": "https://www.macupdate.com/",
+    "submit_url": "https://www.macupdate.com/help/submit-app",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Developers add their own apps through the Add App form; content specialists review each one.",
+    "rules": [
+      "Add App form needs a MacUpdate account (Google, email link or password sign in).",
+      "App name only: no version numbers, subtitles or promo text.",
+      "Needs a download URL (App Store link or direct .pkg/.dmg/.zip) and a product page URL.",
+      "Short description must not repeat the app name; long description must avoid promo text and pricing.",
+      "Also asks for current price, version changes (HTML list) and minimum system requirements.",
+      "Review time and image sizes are not stated on the pages read."
+    ],
+    "title_format": "Full app name only",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "MacUpdate account (sign in required to open the Add App form)",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.macupdate.com/help/submit-app",
+      "https://www.macupdate.com/content/submit",
+      "https://www.macupdate.com/about"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "macworld",
+    "name": "Macworld",
+    "type": "Publication",
+    "url": "https://www.macworld.com/",
+    "submit_url": "https://www.macworld.com/about/contact",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Review submissions are accepted by email, but editors cannot answer every query and take no unsolicited guest posts.",
+    "rules": [
+      "To submit a product for review, email reviews@macworld.com.",
+      "General editor contact and comments: letters@macworld.com.",
+      "'Due to the high volume of email we receive, we cannot respond to all queries.'",
+      "Editors do not run guest posts or unsolicited submissions. Sponsored posts go through the sales and marketing contact.",
+      "Affiliate or syndication offers go to a named contact at foundryco.com listed on the page."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.macworld.com/about/contact"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "nativeshelf",
+    "name": "NativeShelf",
+    "type": "Directory",
+    "url": "https://nativeshelf.com/",
+    "submit_url": "https://nativeshelf.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Makers list their own app; every submission is reviewed by hand.",
+    "rules": [
+      "Native Apple-platform apps only: no web apps, no Electron, no unchecked AI-generated listings.",
+      "Free listing: hand review, needs the NativeShelf badge on your site (checked daily), dofollow link; unpublished after 2 failed checks.",
+      "Premium from EUR 9 once: live instantly, no badge, blue verified seal, dofollow link, App Store import of screenshots.",
+      "Featured: EUR 15 for 30 days at launch price (then EUR 25): gold seal, first row of homepage and search.",
+      "Sponsor from EUR 12 per week; App Review EUR 79 (2500+ words, labelled Sponsored); Launch Kit EUR 29.",
+      "Sign in with an emailed code; paste an App Store link and the form auto-fills name, icon, screenshots, price.",
+      "Contact: hello@nativeshelf.com."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Email-code sign in (account made on first sign in)",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://nativeshelf.com/submit",
+      "https://nativeshelf.com/submit.md",
+      "https://nativeshelf.com/featured",
+      "https://nativeshelf.com/about"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "peerlist-launchpad",
+    "name": "Peerlist Launchpad",
+    "type": "Launch",
+    "url": "https://peerlist.io/launchpad",
+    "submit_url": "https://peerlist.io/launchpad",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Launching your own product is the point. Asking for upvotes by DM or by reposting is spam.",
+    "rules": [
+      "Launch window opens every Monday 12:00am to 11:59pm UTC; the launch runs a week. Other days can be scheduled in advance.",
+      "Need a Verified Peerlist profile to launch (identity or workplace verification).",
+      "Only individual profiles may launch. Company or non-personal profiles get removed. Needs real name and profile picture.",
+      "Project must be added on your profile at 100% complete: name, tagline, cover image, demo link. Cover images up to 4, optional video URL.",
+      "Do not ask for upvotes and do not DM members with launch links. Zero tolerance for spam. SEO agencies banned.",
+      "Ranking is random on Monday and Tuesday. Only the top 5 projects of the week get a backlink from Peerlist.",
+      "Top 3 get a badge and a feature in the newsletter and social posts. A paid Featured Launch slot ('Book your slot') exists; price not seen.",
+      "Support contact seen on the help page: support@peerlist.io"
+    ],
+    "title_format": "Project name + tagline (tagline length limit not stated)",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": 4,
+      "sizes": null,
+      "video_max": "video URL only, limit not stated"
+    },
+    "links_allowed": "body",
+    "account_needs": "Verified Peerlist profile as an individual, project 100% complete",
+    "cost": "free tier + paid",
+    "cadence": "weekly, launch day Monday UTC",
+    "checked": "2026-12-06",
+    "source": [
+      "https://peerlist.io/launchpad",
+      "https://help.peerlist.io/individual/launchpad/how-to-launch-a-project-on-peerlist-launchpad",
+      "https://help.peerlist.io/individual/launchpad/guidelines-faqs",
+      "https://help.peerlist.io/individual/launchpad/frequently-asked-questions-about-spotlight-by-peerlist",
+      "https://help.peerlist.io/individual/peerlist-profile/how-to-create-peerlist-profile/projects"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-applesilicon",
+    "name": "r/AppleSilicon",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/AppleSilicon/",
+    "submit_url": "https://www.reddit.com/r/AppleSilicon/submit",
+    "members": 4382,
+    "self_promo": "banned",
+    "self_promo_note": "The only rule is 'self promo is not allowed'.",
+    "rules": [
+      "Self promo is not allowed (the only rule written)."
+    ],
+    "title_format": null,
+    "flair": "Discussion",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/AppleSilicon/about/rules",
+      "https://www.reddit.com/r/AppleSilicon/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-imadethis",
+    "name": "r/IMadeThis",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/IMadeThis/",
+    "submit_url": "https://www.reddit.com/r/IMadeThis/submit",
+    "members": 62306,
+    "self_promo": "unknown",
+    "self_promo_note": "No rules and no sidebar rules. The sidebar invites people to show off what they made.",
+    "rules": [
+      "The rules page lists no rules. The sidebar says the sub is for showing off things you made."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/IMadeThis/about/rules",
+      "https://www.reddit.com/r/IMadeThis/about.json"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "r-mac",
+    "name": "r/mac",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/mac/",
+    "submit_url": "https://www.reddit.com/r/mac/submit",
+    "members": 3074184,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 5 bans all promotion, free or paid, including apps you made and any brand-linked username.",
+    "rules": [
+      "No promotion or advertising. Anything you made (app, wallpaper, blog post, video), free or paid, is removed.",
+      "A post, comment or username linked to a brand, product or service is removed.",
+      "Posts must be flaired or they may be removed.",
+      "No generative AI content; posts must be mainly human-written.",
+      "Posts must be about Mac computers. No buying or selling, no piracy."
+    ],
+    "title_format": null,
+    "flair": "Required, e.g. Discussion or Question",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/mac/about/rules",
+      "https://www.reddit.com/r/mac/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macbookair",
+    "name": "r/macbookair",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/macbookair/",
+    "submit_url": "https://www.reddit.com/r/macbookair/submit",
+    "members": 181555,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 3 bans self promotion and links to social media sites.",
+    "rules": [
+      "No self promotion. No posting your own blog, YouTube channel, TikTok or invite codes.",
+      "No links to other social media sites such as Facebook, X or Bluesky.",
+      "Posts must be about the MacBook Air; off-topic goes in the lounge thread.",
+      "No low-effort or spam posts. No selling or trading."
+    ],
+    "title_format": null,
+    "flair": "Discussion",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/macbookair/about/rules",
+      "https://www.reddit.com/r/macbookair/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macbookpro",
+    "name": "r/MacBookPro",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/MacBookPro/",
+    "submit_url": "https://www.reddit.com/r/MacBookPro/submit",
+    "members": 426898,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 3 bans spam, advertising, affiliate links and promotion of any good or service.",
+    "rules": [
+      "No spam, advertising, affiliate links or promotion. Advertising any good or service is prohibited.",
+      "Posts must relate to MacBook Pros, macOS or Apple.",
+      "Buying advice and tech support are allowed with full context.",
+      "No hate, harassment or NSFW. No activation-lock bypass or piracy talk."
+    ],
+    "title_format": null,
+    "flair": "Discussion or Tips",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/MacBookPro/about/rules",
+      "https://www.reddit.com/r/MacBookPro/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-sideproject",
+    "name": "r/SideProject",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/SideProject/",
+    "submit_url": "https://www.reddit.com/r/SideProject/submit",
+    "members": 930125,
+    "self_promo": "allowed",
+    "self_promo_note": "Sub is for sharing side projects. No written rules in the rules page; the sidebar sets only a title format.",
+    "rules": [
+      "Sidebar asks for the title format: [Project name] - [Short description].",
+      "The rules page lists no rules. Post flair is turned off."
+    ],
+    "title_format": "[Project name] - [Short description]",
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/SideProject/about/rules",
+      "https://www.reddit.com/r/SideProject/about.json"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "youtube-shorts",
+    "name": "YouTube Shorts",
+    "type": "Social",
+    "url": "https://www.youtube.com/shorts",
+    "submit_url": "https://studio.youtube.com",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Own channel; follow Community Guidelines",
+    "rules": [
+      "Shorts can be up to 3 minutes long.",
+      "Upload vertical videos from your computer or phone as Shorts.",
+      "Title up to 100 characters.",
+      "Shorts thumbnail: 2160x3840 recommended, minimum height 640 px, 9:16, up to 50MB. Custom thumbnail needs a verified account.",
+      "Shorts views count each start or replay, with no minimum watch time (since 3/31/2025)."
+    ],
+    "title_format": "Max 100 characters",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": 1,
+      "sizes": "Shorts thumbnail 2160x3840, 9:16, min height 640, up to 50MB; exact video resolution not stated",
+      "video_max": "up to 3 minutes"
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Google account and YouTube channel; verified account for custom thumbnail",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://support.google.com/youtube/answer/10059070",
+      "https://support.google.com/youtube/answer/72431"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "appleinsider",
+    "name": "AppleInsider",
+    "type": "Publication",
+    "url": "https://appleinsider.com/",
+    "submit_url": "https://appleinsider.com/contact",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Live site blocks bots (403); contact page read from a web.archive.org copy. No app pitch or review policy on it.",
+    "rules": [
+      "General and news contact: news@appleinsider.com. Specific editors' emails are in their author bios.",
+      "Tips can also go by Signal, a PGP-encrypted email, mail to Quiller Media in Mamaroneck NY, or an anonymous tip form.",
+      "The contact page has no rule on app pitches or review requests.",
+      "Advertising is a separate page: appleinsider.com/advertising."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://web.archive.org/web/2026/https://appleinsider.com/contact"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "awesome-native-macos-apps",
+    "name": "Awesome Native macOS Apps",
+    "type": "GitHub",
+    "url": "https://github.com/open-saas-directory/awesome-native-macosx-apps",
+    "submit_url": "https://github.com/open-saas-directory/awesome-native-macosx-apps/blob/main/CONTRIBUTING.md",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Repo name is 'macosx', not 'macos'. Self-promoted apps are excluded unless truly exceptional. Maintained by MacNative.io.",
+    "rules": [
+      "Native only: Swift, SwiftUI, AppKit or Objective-C. No Electron or web wrappers, even for sponsored spots.",
+      "Must be actively maintained (updated within 2 years), have a stable release, and feel native (typically under 200MB).",
+      "Self-promoted apps are listed only if truly exceptional.",
+      "Entry is an HTML table row in alphabetical order: 48x48 PNG real app icon in resources/icons, link, one-line description.",
+      "Description under 100 characters, objective, no emojis. Pricing label: Free, Freemium, Paid, Subscription or Open Source.",
+      "Send the app to @mac_native on X for a chance at its own post.",
+      "Spotlight section is a paid MacNative Pro plan placement. PR can be replaced by an App Suggestion issue."
+    ],
+    "title_format": "Add <App> to <Category>",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": false,
+      "max_images": 1,
+      "sizes": "icon PNG shown at 48x48",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "GitHub account",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://github.com/open-saas-directory/awesome-native-macosx-apps/blob/main/CONTRIBUTING.md (via gh api)",
+      "https://github.com/open-saas-directory/awesome-native-macosx-apps/blob/main/README.md (via gh api)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "bluesky",
+    "name": "Bluesky",
+    "type": "Social",
+    "url": "https://bsky.app/",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Not stated on the pages read; see Community Guidelines",
+    "rules": [
+      "Post text max 300 graphemes (lexicon)",
+      "Up to 4 images per post, alt text per image",
+      "Image docs say 1,000,000 bytes per image; docs code comment says 2,000,000",
+      "Video up to 10 minutes and 300 MB (official @bsky.app post, 2026-08-25)",
+      "Hosted accounts must verify email before uploading video",
+      "Video posts per day are limited; the number is not published"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": 4,
+      "sizes": "image max about 1 MB each",
+      "video_max": "10 min, 300 MB"
+    },
+    "links_allowed": "body",
+    "account_needs": "Bluesky account; verified email for video",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://bsky.network/docs/about-bluesky-content/posts",
+      "https://bsky.network/docs/about-bluesky-content/video",
+      "https://lexicon.garden/lexicon/did:plc:4v4y5r3lwsbtmsxhile2ljac/app.bsky.feed.post",
+      "https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?uris=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3mtwf7gxkwc2r",
+      "https://bsky.social/about/support"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "cult-of-mac",
+    "name": "Cult of Mac",
+    "type": "Publication",
+    "url": "https://www.cultofmac.com/",
+    "submit_url": "https://www.cultofmac.com/about",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Page says they may review tech gear, especially Apple-related; no app-specific policy.",
+    "rules": [
+      "Get your product reviewed: email reviews@cultofmac.com. They say they may be interested in tech gear, especially Apple-related.",
+      "News tips and rumors: news@cultofmac.com. All correspondence is treated as confidential.",
+      "Advertising and sponsored post inquiries: advertising@cultofmac.com.",
+      "Website feedback and corrections: feedback@cultofmac.com. General: info@cultofmac.com."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.cultofmac.com/about"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "daryl-baxters-app-picks",
+    "name": "Daryl Baxter's App Picks",
+    "type": "Newsletter",
+    "url": "https://darylbaxter.com/",
+    "submit_url": "mailto:springboard@darylbaxter.com",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No App Picks series or pitch rules found. Site is Springboard, a freelance tech and gaming writer's newsletter.",
+    "rules": [
+      "Contact Me link on the site is mailto:springboard@darylbaxter.com.",
+      "The site says nothing about pitching apps; it describes a weekly newsletter on gaming history and tech.",
+      "He is a freelance journalist since 2024 covering Apple, mobile and the indie scene.",
+      "Newsletter signup is at darylbaxter.com/springboard/. No app picks page was found."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "weekly newsletter",
+    "checked": "2026-12-06",
+    "source": [
+      "https://darylbaxter.com/",
+      "https://darylbaxter.com/springboard-freelance-services/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "devhunt",
+    "name": "DevHunt",
+    "type": "Launch",
+    "url": "https://devhunt.org",
+    "submit_url": "https://devhunt.org/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Makers submit their own dev tools. Only tools for developers are accepted.",
+    "rules": [
+      "Listing is free: permanent tool page with a nofollow link. Needs name, website, description, logo and screenshots.",
+      "Launch costs $49 once: choose the launch week, newsletter spot, dofollow link, own post on X, listed above others on equal votes.",
+      "Super boosts for a launch week: #1 $199, #2 $149, #3 $99 (leads the launch email).",
+      "Launches run a whole week, weekly winners get newsletter, social mention and a badge. Voting needs GitHub or Google sign-in.",
+      "Only developer tools (CLIs, APIs, IDEs, DevOps, AI agents, MCP). Tools not for developers, NSFW and fake-engagement services are refused.",
+      "A Mac activity monitor may not count as a developer tool; fit is not clear from the FAQ."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Sign in (GitHub or Google)",
+    "cost": "free tier + paid",
+    "cadence": "weekly launch batches",
+    "checked": "2026-12-06",
+    "source": [
+      "https://devhunt.org",
+      "https://devhunt.org/faq",
+      "https://devhunt.org/submit",
+      "https://devhunt.org/advertise",
+      "https://devhunt.org/llms.txt"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "dockyard",
+    "name": "Dockyard",
+    "type": "Directory",
+    "url": null,
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "not reachable: no Mac app directory called Dockyard found. dockyard.app is marina software and getdockyard.com is lab equipment booking.",
+    "rules": [],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://dockyard.app/",
+      "https://getdockyard.com/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "fazier",
+    "name": "Fazier",
+    "type": "Launch",
+    "url": "https://fazier.com",
+    "submit_url": "https://fazier.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Launch platform for your own product. Free plan needs a Fazier backlink on your site.",
+    "rules": [
+      "Basic is free: reviewed and listed within 30 days; a backlink to Fazier on your homepage or footer is required (embed badge).",
+      "Lite $29 (list $39): publish now or schedule, dofollow backlink for top 3 daily products, no backlink to Fazier needed.",
+      "Premium $49 (list $69): 15 days promotion across Fazier, guaranteed DR 85+ dofollow backlink, Premium badge.",
+      "Super $99 (list $139): pinned at top of homepage as sponsor for 15 days.",
+      "Newsletter sponsor $39 (weekly, Mondays, 2,500+ subscribers). Advertise Premium $49 for 15 days.",
+      "Listings show a Free, Freemium, Premium or Paid pricing label next to each product."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": null,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Sign in or join Fazier account",
+    "cost": "free tier + paid",
+    "cadence": "daily launches",
+    "checked": "2026-12-06",
+    "source": [
+      "https://fazier.com",
+      "https://fazier.com/submit",
+      "https://fazier.com/advertise"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "idownloadblog",
+    "name": "iDownloadBlog",
+    "type": "Publication",
+    "url": "https://www.idownloadblog.com/",
+    "submit_url": "https://www.idownloadblog.com/contact/",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Contact page lists addresses only; no app pitch or review policy.",
+    "rules": [
+      "News tips: tips@idownloadblog.com. General info: info@idownloadblog.com. Editor: editor@idownloadblog.com.",
+      "Advertising: advertising@idownloadblog.com. Webmaster: webmaster@idownloadblog.com.",
+      "All editors can be reached directly at the addresses on the About page (https://www.idownloadblog.com/about/).",
+      "The page has no rule on review requests or app pitches."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.idownloadblog.com/contact/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "indie-app-catalog",
+    "name": "Indie App Catalog",
+    "type": "Directory",
+    "url": "https://indieappcatalog.com/",
+    "submit_url": "https://indieappcatalog.com/non-appstore/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Submit your own or someone else's indie app; reviewed and approved by the maintainer.",
+    "rules": [
+      "Indie apps only: made by real, visible people, not big faceless companies.",
+      "No low-effort or AI-slop apps; needs thoughtful, polished work.",
+      "App Store form takes only an App Store URL and the app must be on the US App Store.",
+      "Apps sold outside the App Store use a separate Non-App Store form; it needs a login.",
+      "No paid tiers or review time stated on the pages read."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Login required for the non-App Store form (form fields not visible without login)",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://indieappcatalog.com/app/submit",
+      "https://indieappcatalog.com/non-appstore/submit",
+      "https://indieappcatalog.com/about"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "indie-hackers",
+    "name": "Indie Hackers",
+    "type": "Community",
+    "url": "https://www.indiehackers.com",
+    "submit_url": "https://www.indiehackers.com/new-post",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No public posting guidelines page found (/guidelines is 404). Only the Terms and FAQ were readable.",
+    "rules": [
+      "Posting and adding a product both need a signed-in account (the new-post page redirects to sign-in).",
+      "Products DB: 'Add a product' button lives on indiehackers.com/products; the add form is behind login, fields not seen.",
+      "The Products directory shows a free account is needed to browse the full list.",
+      "Terms forbid spam and auto-responders on the service. No self-promo, link, or format rule is written on any public page read.",
+      "The Build Board (beta, daily voting) on /products shows a post title, a one-line product pitch and a lesson headline for each entry.",
+      "FAQ says personal help requests belong in a post, not email. No press or tips address given."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Free Indie Hackers account (Google or email)",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.indiehackers.com/products",
+      "https://www.indiehackers.com/faq",
+      "https://www.indiehackers.com/terms",
+      "https://www.indiehackers.com/new-post"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "instagram",
+    "name": "Instagram",
+    "type": "Social",
+    "url": "https://www.instagram.com/",
+    "submit_url": "https://help.instagram.com/225190788256708",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Not stated on the help pages read",
+    "rules": [
+      "Reel aspect ratio between 1.91:1 and 9:16",
+      "Reel minimum 720 px resolution and 30 fps",
+      "Reel cover photo recommended 420x654 px (1:1.55); cannot be edited after upload",
+      "Reels up to 20 minutes; over 3 minutes are not recommended to new audiences",
+      "Photo posts keep width up to 1080 px, ratio 1.91:1 to 3:4, else cropped",
+      "Reels may not be available to every account"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "reel 1.91:1 to 9:16, min 720 px, min 30 fps; cover 420x654; photo width up to 1080, ratio 1.91:1 to 3:4",
+      "video_max": "20 min (reels over 3 min not recommended to new audiences)"
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Instagram account",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://help.instagram.com/1038071743007909",
+      "https://help.instagram.com/225190788256708",
+      "https://help.instagram.com/1631821640426723",
+      "https://help.instagram.com/236245819849257"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "linkedin",
+    "name": "LinkedIn",
+    "type": "Social",
+    "url": "https://www.linkedin.com/",
+    "submit_url": "https://www.linkedin.com/help/linkedin/answer/a528176",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Company and personal posts are normal; excessive posting or automation tools can cut visibility",
+    "rules": [
+      "Post text up to 3,000 characters; longer text should be an article",
+      "Up to 20 images in one post",
+      "Video up to 15 min and 5 GB (older Page video page says 10 min)",
+      "Video ratio 1:2.4 to 2.4:1, 256x144 to 4096x2304, 10 to 60 fps",
+      "Keep text and logos away from video edges (safe zones)",
+      "Excessive post creation or automation tools can limit post visibility"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": 20,
+      "sizes": "video 256x144 to 4096x2304, ratio 1:2.4 to 2.4:1; image pixel size not stated",
+      "video_max": "15 min, 5 GB, min 3 s (desktop)"
+    },
+    "links_allowed": "body",
+    "account_needs": "LinkedIn account; Page admin role to post as a company Page",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.linkedin.com/help/linkedin/answer/a548372",
+      "https://www.linkedin.com/help/linkedin/answer/a1311816",
+      "https://www.linkedin.com/help/lms/answer/a527229",
+      "https://www.linkedin.com/help/linkedin/answer/a528176"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "mac-power-users",
+    "name": "Mac Power Users",
+    "type": "Forum",
+    "url": "https://www.relay.fm/mpu",
+    "submit_url": "https://www.relay.fm/mpu/feedback",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Forum welcomes developers who take part, not who advertise; first or second post announcing an app is likely flagged as spam",
+    "rules": [
+      "Developers are welcome to participate, not to post self-promotional ads. A first or second post announcing your app is likely flagged as spam and rejected.",
+      "Share what you are working on, but do not overdo it. Disclose that the app is yours when you comment about it.",
+      "No items for sale and no affiliate links. Links need context.",
+      "Do not generate posts: MPU is a human community. One account per person.",
+      "Pitch route for the show: relay.fm feedback form (name, email, text up to 500 characters); no formal app pitch process stated.",
+      "Forum is the MPU Talk Discourse forum at talk.macpowerusers.com; show membership is $7/month or $70/year (not needed to post)."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Discourse account on talk.macpowerusers.com for the forum; feedback form needs name, email and text only",
+    "cost": "free",
+    "cadence": "Show is a regular podcast (episode #877 on 2026-11-29); no posting cadence for the forum stated",
+    "checked": "2026-12-06",
+    "source": [
+      "https://talk.macpowerusers.com/guidelines",
+      "https://www.relay.fm/mpu",
+      "https://www.relay.fm/mpu/feedback"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "macapp-supply",
+    "name": "Macapp Supply",
+    "type": "Directory",
+    "url": "https://macapp.supply/",
+    "submit_url": "https://macapp.supply/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Makers submit their own app; hand reviewed, inclusion is editorial and final.",
+    "rules": [
+      "Must be a native macOS app with a working public URL; web tools and iOS-only apps are rejected.",
+      "Looks for polished UX, sharp icon, quality screenshots and accurate name, tagline and category.",
+      "Rejects duplicates, clones, spammy claims, broken landing pages and poor image quality.",
+      "Rejected apps can resubmit after meaningful improvements.",
+      "Sponsor: $100 for 30 days, hero spot, Supply Pick badge, approval within 24 hours, newsletter and X mention; full refund if rejected.",
+      "Submit form fields, image sizes and free review time are not visible in the page HTML."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "unknown (submit form did not load without JavaScript)",
+    "cost": "free tier + paid",
+    "cadence": "Newsletter subscriber updates when new apps are added",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macapp.supply/guidelines",
+      "https://macapp.supply/sponsor",
+      "https://macapp.supply/contact",
+      "https://macapp.supply/submit"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "macmenubar",
+    "name": "MacMenuBar",
+    "type": "Directory",
+    "url": "https://macmenubar.com/",
+    "submit_url": "https://macmenubar.com/submit-your-menu-bar-app/",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "One-person site; every submission checked by hand, often installed on macOS 26 Tahoe.",
+    "rules": [
+      "Only for apps where the menu bar popover or menu is where the work happens; window apps with a launcher icon are rejected.",
+      "Needs at least 3 high-quality screenshots showing the app in the real macOS menu bar; no promo images or mockups.",
+      "Search the site first to check the app is not already listed.",
+      "Notch and Dynamic Island apps go to notch.macmenubar.com instead.",
+      "macOS 27-only apps can be listed but are judged from the website and screenshots alone.",
+      "Paid slots: Category Pin $15/month, Sticky Placement $80, Collections Banner $80, Top Banner $125 (monthly, exclusive).",
+      "Monthly-ish newsletter and RSS feeds exist. No contact email seen on the pages read."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": "at least 3 screenshots with the real menu bar visible",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "None seen; submission form on the page",
+    "cost": "free tier + paid",
+    "cadence": "Monthly-ish newsletter",
+    "checked": "2026-12-06",
+    "source": [
+      "https://macmenubar.com/submit-your-menu-bar-app/",
+      "https://macmenubar.com/sponsorship/",
+      "https://macmenubar.com/about-mac-menu-bar/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "mactools",
+    "name": "MacTools",
+    "type": "Directory",
+    "url": "https://mactools.pro/",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "not reachable: Vercel bot checkpoint (HTTP 429) blocked curl, WebFetch and the fetch tool. mactools.app and mactools.com are unrelated.",
+    "rules": [
+      "A search snippet says MacTools lists Mac apps not on the App Store and accepts developer submissions; the site itself was not read."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [],
+    "confidence": "low"
+  },
+  {
+    "id": "microlaunch",
+    "name": "Microlaunch",
+    "type": "Launch",
+    "url": "https://microlaunch.net",
+    "submit_url": "https://microlaunch.net/premium",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Launch platform for makers. Listing rules page not found.",
+    "rules": [
+      "Home shows a 'New Launch' button and a monthly batch (December 2026: 151 products). Free vs paid listing is not spelled out on pages read.",
+      "Launch Pro $39 (list $49, code LAUNCH20): pick your launch date, 2 boosts, Product of the Day spots, deal listing, DR65+ dofollow backlink.",
+      "Launch Plus $79 (list $99): adds 3 automated boosts, X mention (10.8k followers), Reddit post (4.2k builders), 4 more SEO pages.",
+      "Premium runs a 30-day exposure program. Re-launch allowed for major feature releases only.",
+      "Product Review and GTM plan costs $299 one-time, 2 slots a week.",
+      "Site is behind Cloudflare; the plain curl and browser-style fetch returned 403, only a text fetch worked. Terms page lists a contact address in an obfuscated email."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": null,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Account needed to submit (sign up shown on home)",
+    "cost": "free tier + paid",
+    "cadence": "monthly batches, date picked on paid plans",
+    "checked": "2026-12-06",
+    "source": [
+      "https://microlaunch.net/",
+      "https://microlaunch.net/premium",
+      "https://microlaunch.net/terms"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "open-launch",
+    "name": "Open Launch",
+    "type": "Launch",
+    "url": "https://open-launch.com",
+    "submit_url": "https://open-launch.com/pricing",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Open source launch platform for your own project. Note openlaunch.org is a different, unrelated site.",
+    "rules": [
+      "All launches happen at 8:00 AM UTC.",
+      "Free launch: fully booked into 2027. Dofollow backlink only if you reach top 3 daily and show their badge on your site.",
+      "Premium Launch $12: launch tomorrow, guaranteed dofollow backlink from a DR 71 domain, only 10 premium slots a day.",
+      "SEO Growth Package $59 (list $199): a dedicated review article for the '[Product] review' keyword plus Premium launch.",
+      "Listing shows description text, category tags and a feedback request from the maker on the card."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": null,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Account needed to submit (GitHub connect shown)",
+    "cost": "free tier + paid",
+    "cadence": "daily, 8:00 AM UTC",
+    "checked": "2026-12-06",
+    "source": [
+      "https://open-launch.com",
+      "https://open-launch.com/pricing"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "peerpush",
+    "name": "PeerPush",
+    "type": "Launch",
+    "url": "https://peerpush.net",
+    "submit_url": "https://peerpush.net/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Product discovery site; ranking rewards you for engaging with other products too.",
+    "rules": [
+      "Submit flow: paste your product URL, it drafts the listing, you edit every field before it goes live.",
+      "Free: waits in a launch queue that can be long; not visible to community, AI assistants or search until the slot comes up.",
+      "Standard Launch $45 one-time: live instantly or on the date you pick, permanent link to your website, auto-generated product videos.",
+      "Launch + 7 days promotion $99 (list $129). Launch + 30 days promotion $229 (list $499).",
+      "400 or more user PeerPush points (earned by upvotes, comments, follows, ratings) buys a Standard launch for free.",
+      "Points are capped at 10 a day per action type and decay when you go quiet.",
+      "Directory submission service: 30, 60 or 100 directories from $149, 3 to 7 business days."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Sign up",
+    "cost": "free tier + paid",
+    "cadence": "daily and weekly rankings; instant launch on paid plan",
+    "checked": "2026-12-06",
+    "source": [
+      "https://peerpush.net/pricing",
+      "https://peerpush.net/faq",
+      "https://peerpush.net/submit",
+      "https://peerpush.net/rules"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-apps",
+    "name": "r/apps",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/apps/",
+    "submit_url": "https://www.reddit.com/r/apps/submit",
+    "members": 127838,
+    "self_promo": "limited",
+    "self_promo_note": "No account made only to advertise an app. Low quality posts removed. No written limit on own-app posts.",
+    "rules": [
+      "Do not make an account to advertise your app here.",
+      "All submissions must relate to applications of any platform, including Mac.",
+      "Low quality posts are removed at the mods' discretion.",
+      "No spam. Giveaways must be approved by a moderator first."
+    ],
+    "title_format": null,
+    "flair": "App",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/apps/about/rules",
+      "https://www.reddit.com/r/apps/about.json"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-buildinpublic",
+    "name": "r/buildinpublic",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/buildinpublic/",
+    "submit_url": "https://www.reddit.com/r/buildinpublic/submit",
+    "members": 135816,
+    "self_promo": "limited",
+    "self_promo_note": "Not for posting only to promote. Share progress, lessons and ask for feedback.",
+    "rules": [
+      "Share your work, but not only for self-promotion. Share progress, lessons learned and ask for feedback.",
+      "Posts must relate to building in public.",
+      "No spam: link spam, irrelevant content or unsolicited ads are removed.",
+      "Say if tools or resources are paid, free or affiliate-linked.",
+      "Do not claim others' work as yours; do not share private information."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/buildinpublic/about/rules",
+      "https://www.reddit.com/r/buildinpublic/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-indiebiz",
+    "name": "r/IndieBiz",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/IndieBiz/",
+    "submit_url": "https://www.reddit.com/r/IndieBiz/submit",
+    "members": 43936,
+    "self_promo": "allowed",
+    "self_promo_note": "Sidebar guidelines welcome small business posts as self posts, but mods curb spam. No MLM.",
+    "rules": [
+      "Make a self post describing your business, services and products.",
+      "Use a tag in the title: [INTRO] [OFFER] [NETWORKING] [RESOURCE] or [REQUEST].",
+      "No MLM posting at all.",
+      "Follow Reddiquette. Mods curb spamminess as needed."
+    ],
+    "title_format": "Start with one tag: [INTRO], [OFFER], [NETWORKING], [RESOURCE] or [REQUEST]",
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/IndieBiz/about/rules",
+      "https://www.reddit.com/r/IndieBiz/about.json"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-indiehacker",
+    "name": "r/Indiehacker",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/Indiehacker/",
+    "submit_url": "https://www.reddit.com/r/Indiehacker/submit",
+    "members": 1479,
+    "self_promo": "limited",
+    "self_promo_note": "Launch posts allowed only if they tell the story and lessons, and the post is about building products with AI tools.",
+    "rules": [
+      "Posts must be about building products with AI: AI is part of your dev workflow or the product.",
+      "Launch posts must share story, approach and lessons. 'Here is my tool, please sign up' is removed.",
+      "Share first-hand experience, metrics and code-level insight, not generic AI content.",
+      "Do not fake revenue, users or growth numbers.",
+      "No low-effort or off-topic questions."
+    ],
+    "title_format": null,
+    "flair": "Launch",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/Indiehacker/about/rules",
+      "https://www.reddit.com/r/Indiehacker/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-indiehackers",
+    "name": "r/indiehackers",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/indiehackers/",
+    "submit_url": "https://www.reddit.com/r/indiehackers/submit",
+    "members": 204414,
+    "self_promo": "limited",
+    "self_promo_note": "One self-promotion post, with the Self Promotion flair, meant for feedback and critique, not advertising.",
+    "rules": [
+      "Users can self promote their product 1 time using the Self Promotion flair.",
+      "The post is for feedback and critique, not advertisement.",
+      "Posts about MRR need proof; no proof, no post.",
+      "'What you build' posts are sometimes allowed; karma farming gets removed."
+    ],
+    "title_format": null,
+    "flair": "Self Promotion",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "1 time per user",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/indiehackers/about/rules",
+      "https://www.reddit.com/r/indiehackers/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-launchmystartup",
+    "name": "r/LaunchMyStartup",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/LaunchMyStartup/",
+    "submit_url": "https://www.reddit.com/r/LaunchMyStartup/submit",
+    "members": 10801,
+    "self_promo": "allowed",
+    "self_promo_note": "Launch posts are the point of the sub. Each launch post needs at least one image or video.",
+    "rules": [
+      "All launch posts must include at least one image or video (screenshot, demo, logo) with the text description. Posts without visuals are removed."
+    ],
+    "title_format": null,
+    "flair": "Launch",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/LaunchMyStartup/about/rules",
+      "https://www.reddit.com/r/LaunchMyStartup/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macmini",
+    "name": "r/MacMini",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/MacMini/",
+    "submit_url": "https://www.reddit.com/r/MacMini/submit",
+    "members": 121359,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 6: no spam or self promotion. Only a relevant affiliate link as a reply to a recommendation question is tolerated.",
+    "rules": [
+      "No spam or self promotion. New posts to push affiliate links, YouTube channels and similar are not allowed.",
+      "Stay on topic: Apple's Mac mini only.",
+      "No low-effort posts. Use proper flair.",
+      "Posts and comments must be SFW."
+    ],
+    "title_format": null,
+    "flair": "Required (flair list could not be read)",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/MacMini/about/rules",
+      "https://www.reddit.com/r/MacMini/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macstudio",
+    "name": "r/MacStudio",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/MacStudio/",
+    "submit_url": "https://www.reddit.com/r/MacStudio/submit",
+    "members": 50434,
+    "self_promo": "limited",
+    "self_promo_note": "Rule 1 lets you promote an article, video, service or device if it relates to Mac Studio. No explicit app rule.",
+    "rules": [
+      "Posts must be directly related to Mac Studio: news, discussion, experience.",
+      "Promoting an article, video, service or device is fine only if it relates to Mac Studio.",
+      "Mod requests via ModMail are appreciated but not required.",
+      "No buying or selling, in posts or comments."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/MacStudio/about/rules",
+      "https://www.reddit.com/r/MacStudio/about.json"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-roastmystartup",
+    "name": "r/roastmystartup",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/roastmystartup/",
+    "submit_url": "https://www.reddit.com/r/roastmystartup/submit",
+    "members": 37672,
+    "self_promo": "limited",
+    "self_promo_note": "Sub is for posting your startup to be roasted. No ProductHunt, Vercel or free-subdomain links; AI-written posts removed.",
+    "rules": [
+      "Any post with a ProductHunt link, Vercel link or free subdomain is removed. Use your own domain.",
+      "Reposts from another subreddit, two-sentence posts and question posts are removed.",
+      "Posts written by AI are removed at the mods' sole discretion.",
+      "Do not report people just for a harsh roast."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/roastmystartup/about/rules",
+      "https://www.reddit.com/r/roastmystartup/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-sideprojects",
+    "name": "r/sideprojects",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/sideprojects/",
+    "submit_url": "https://www.reddit.com/r/sideprojects/submit",
+    "members": 72867,
+    "self_promo": "allowed",
+    "self_promo_note": "Project posts are welcome with details. Blatant ads, same project without big updates, affiliate links and funnelling are not.",
+    "rules": [
+      "Project posts must include details: the problem it solves, technologies used, resources such as GitHub or blog posts.",
+      "No blatant ads. Do not repost the same project without significant updates. No affiliate links.",
+      "Engage with the community beyond promoting your own work.",
+      "No funnelling: all value must be in the post, not behind a DM.",
+      "Be open about your relationship to the project. Astroturfing gets you and the project removed.",
+      "Use the showcase flair; use the vibecoded showcase flair if vibe-coded."
+    ],
+    "title_format": null,
+    "flair": "Showcase: Free(mium) or Showcase: Purchase Required",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "No same project again without significant updates",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/sideprojects/about/rules",
+      "https://www.reddit.com/r/sideprojects/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-software",
+    "name": "r/software",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/software/",
+    "submit_url": "https://www.reddit.com/r/software/submit",
+    "members": 390057,
+    "self_promo": "limited",
+    "self_promo_note": "No self-promo of closed or paid software except Wednesdays with the right flair and real value. Release posts should be free.",
+    "rules": [
+      "Do not promote your own software unless it is open source. Breaking this is a permanent ban.",
+      "One exception: Wednesdays, with the Self-Promotion Wednesdays flair, offering something of value such as a deal.",
+      "Release posts are for new programs or big updates, not version logs.",
+      "Releases should not be behind a paywall; donation links are fine. Open source is suggested.",
+      "Secret karma threshold; AutoMod removes posts below it. Modmail can unlock a manual review.",
+      "Put effort into the post: good grammar and clean formatting."
+    ],
+    "title_format": null,
+    "flair": "Self-Promotion Wednesdays, or Release :macOS:, or Deal/Sale",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Hidden karma threshold",
+    "cost": "free",
+    "cadence": "Wednesdays only",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/software/about/rules",
+      "https://www.reddit.com/r/software/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "saashub",
+    "name": "SaaSHub",
+    "type": "Directory",
+    "url": "https://www.saashub.com/",
+    "submit_url": "https://www.saashub.com/services/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Owners submit their own product; all submissions go through an approval process.",
+    "rules": [
+      "Product must be released; waiting-list landing pages and agencies are rejected.",
+      "Free subdomains (such as vercel.com or saasify.com hosts) and non-English products are rejected.",
+      "Add categories and list competitors; without competitors the submission goes to the bottom of the queue.",
+      "Verify with an email address on the product domain for higher priority (re-verify every 3 months).",
+      "Mobile apps and most software products with decent websites are accepted; no submissions by email.",
+      "Featured listing is paid: $99 per month, cancel anytime (homepage, competitor and category pages).",
+      "SaaSHub says AI agents should not submit; the owner should submit it by hand."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Register or Login links on site; submit flow itself not read",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.saashub.com/services/submit",
+      "https://www.saashub.com/faq",
+      "https://www.saashub.com/featured-products"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "threads",
+    "name": "Threads",
+    "type": "Social",
+    "url": "https://www.threads.com/",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Not stated on the pages read",
+    "rules": [
+      "Post text up to 500 characters",
+      "A text attachment can add up to 10,000 characters to a post",
+      "Videos up to 5 minutes (2023 launch post)",
+      "Posts can include links, photos and videos",
+      "Photo count per post not stated on official pages read",
+      "Profile is tied to an Instagram or Facebook account"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": "5 min (2023 launch post; Help Center does not list it)"
+    },
+    "links_allowed": "body",
+    "account_needs": "Instagram or Facebook account",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://about.fb.com/news/2023/07/introducing-threads-new-app-text-sharing/",
+      "https://about.fb.com/news/2025/09/attach-text-threads-posts-share-longer-perspectives/",
+      "https://help.instagram.com/788669719351544/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "tool-finder",
+    "name": "Tool Finder",
+    "type": "Directory",
+    "url": "https://toolfinder.com/",
+    "submit_url": "https://toolfinder.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Vendors list their own tool; listing is paid. Real site is toolfinder.com (toolfinder.co redirects there).",
+    "rules": [
+      "Tool Listing $19 one time; Vendor Pro $79 per year adds page edits, 7-day home boost, search boost, discounts.",
+      "Full refund if they cannot list the tool; every listing is seen by a person, usually within 72 hours.",
+      "Listing form works on desktop only; one payment, no account needed.",
+      "Needs logo (PNG, JPG or WebP, max 500 KB), a summary up to 32 characters, website, up to 3 categories.",
+      "Platform checkboxes include Mac.",
+      "Advertising is separate: $299 per month, 3 month minimum; contact via the advertise page."
+    ],
+    "title_format": "Summary max 32 characters",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": "logo/icon max 500 KB, PNG/JPG/WebP",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "None (one payment, no account)",
+    "cost": "paid",
+    "cadence": "Weekly newsletter (23k readers, paid ad slot only)",
+    "checked": "2026-12-06",
+    "source": [
+      "https://toolfinder.com/submit",
+      "https://toolfinder.com/advertise"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "uneed",
+    "name": "Uneed",
+    "type": "Launch",
+    "url": "https://uneed.best",
+    "submit_url": "https://uneed.best/pricing",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Launch platform. Anti-cheating checks on votes are mentioned by users.",
+    "rules": [
+      "Free launch line is PAUSED until January 1 (still open for Uneed Pro). Submit now and it waits as a draft; products in line keep their date.",
+      "Skip the line $39.99: pick your launch date. Fast-track $19.99: slot in about 14 days. Relaunch $15.",
+      "Free launch needs upvote score 10 on launch day to stay published and 20 to keep the do-follow backlink (from a 77 DR domain).",
+      "Up to 50 free launches a day plus paid ones. Daily, weekly, monthly, yearly boards; top 3 get a badge.",
+      "Uneed Pro $99 a year: +3 vote multiplier, 1 free relaunch a month, 1 free Skip the line on yearly plan.",
+      "Tuesday to Thursday suggested as the best launch days. 'Launching Soon' badge and a Deal (coupon) badge are available.",
+      "Extras: Premium Spot from $249, newsletter sponsoring $249 (34,000 subscribers), public review $197."
+    ],
+    "title_format": "Short product name + one-line description (character limits not stated)",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": "video uploads are a Pro perk, on community posts"
+    },
+    "links_allowed": "body",
+    "account_needs": "Uneed account",
+    "cost": "free tier + paid",
+    "cadence": "daily launches, 1 per product (relaunch paid $15)",
+    "checked": "2026-12-06",
+    "source": [
+      "https://uneed.best",
+      "https://uneed.best/pricing",
+      "https://uneed.best/launch-guide"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "behance",
+    "name": "Behance",
+    "type": "Design",
+    "url": "https://www.behance.net/",
+    "submit_url": "https://help.behance.net/hc/en-us/articles/204483684-Guide-Create-Publish-A-Project",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Projects are the portfolio format; no promo rule seen on pages read",
+    "rules": [
+      "Publish needs a cover image, project title and creative field",
+      "Cover shows at 202x158 px; upload at least 808x632 px",
+      "Typical project has 10 to 15 images with text between",
+      "No limit on number of projects",
+      "Uploaded video max width 1280 px; embed YouTube or Vimeo for full width",
+      "Projects do not auto-save; save a draft often"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "cover min 808x632 px (shown 202x158)",
+      "video_max": "direct upload width 1280 px; length and size not stated"
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Behance account (Adobe ID)",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://help.behance.net/hc/en-us",
+      "https://help.behance.net/hc/en-us/articles/204483684-Guide-Create-Publish-A-Project",
+      "https://help.behance.net/hc/en-us/articles/204483484-Guide-Cover-Image-Project-Title",
+      "https://help.behance.net/hc/en-us/articles/204483574-Guide-Uploading-Audio-Video-Files",
+      "https://help.behance.net/hc/en-us/articles/204483644-Guide-Project-Basics"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "designspiration",
+    "name": "Designspiration",
+    "type": "Design",
+    "url": "https://www.designspiration.com/",
+    "submit_url": "https://www.designspiration.com/about/bookmarklet/",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Upload page lists rules but the page read does not spell them out",
+    "rules": [
+      "Uploads go through the browser extension or bookmarklet; sign up or log in first",
+      "Read the terms of service and community guidelines before uploading",
+      "Site says it prides itself on high quality content",
+      "Free account saves images; bookmarks and screenshots need Pro",
+      "Image size and format limits not stated on pages read",
+      "Support: designspiration.com/support"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Designspiration account",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.designspiration.com/about/",
+      "https://www.designspiration.com/about/bookmarklet/",
+      "https://www.designspiration.com/browser-extension/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "dribbble",
+    "name": "Dribbble",
+    "type": "Design",
+    "url": "https://dribbble.com/",
+    "submit_url": "http://help.dribbble.com/en/articles/11062601-creating-dribbble-shots",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Outright promo posts not allowed; product teams may share work on their product",
+    "rules": [
+      "Recommended minimum width 1600 px; no fixed ratio or height now",
+      "Image png, jpg, gif up to 10 MB; video mov or mp4 up to 20 MB",
+      "A shot can mix image, text, video, gallery and file blocks",
+      "No promotional videos, commercials or tutorials",
+      "No contact details in shot content or description",
+      "No wholly AI-generated shots; mention AI use in the description",
+      "Every shot is human-reviewed; edit a rejected shot to resubmit",
+      "Boosted Shots are paid impressions; Pro includes monthly credit"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "min width 1600 px, any ratio; older 1600x1200 and 800x600 not stated now",
+      "video_max": "20 MB (mov, mp4); length not stated"
+    },
+    "links_allowed": "body",
+    "account_needs": "Dribbble account; new accounts are limited until the review team approves your work as a Designer",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "http://help.dribbble.com/en/articles/11062601-creating-dribbble-shots",
+      "http://help.dribbble.com/en/articles/11056039-dribbble-shot-guidelines",
+      "http://help.dribbble.com/en/articles/11123194-shot-review-process",
+      "http://help.dribbble.com/en/articles/11062661-designer-account-application-faqs",
+      "http://help.dribbble.com/en/articles/11065901-boosted-shots"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "godly",
+    "name": "Godly",
+    "type": "Design",
+    "url": "https://godly.website/",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "site closed: godly.website now 301s to recent.design, which replaced Godly in 2026; no submit page found (/submit is 404)",
+    "rules": [
+      "Recent says it takes the place of Godly and covers more than websites",
+      "Recent curates quality over quantity; no public submit form found",
+      "Recent sells sponsor slots and job posts (page /sponsor)"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://recent.design/info",
+      "https://recent.design/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "hashnode",
+    "name": "Hashnode",
+    "type": "Blog",
+    "url": "https://hashnode.com",
+    "submit_url": "https://hashnode.com",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Own blog on your own domain; no self-promo rule found on pages read.",
+    "rules": [
+      "Cover recommended 1200 x 630 in current docs; an older help article says 1600 x 840.",
+      "Editor has Add Subtitle, SEO title and description, and series fields.",
+      "Republishing: Add Original URL button sets the canonical URL to the original article.",
+      "Home page says a blog runs on your own custom domain and can be started free; Hashnode Pro exists.",
+      "Title length and tag limits not found on pages read.",
+      "Support email shown on site: hello+support@hashnode.com."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": null,
+      "sizes": "cover 1200x630 (docs) or 1600x840 (older help)",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Free Hashnode account and blog.",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://hashnode.com/",
+      "https://web.archive.org/web/2026/https://docs.hashnode.com/blogs/editor/writing-a-blog-post",
+      "https://web.archive.org/web/2026/https://support.hashnode.com/en/articles/6423236-adding-cover-photo-to-your-blog-post"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "land-book",
+    "name": "Land-book",
+    "type": "Design",
+    "url": "https://land-book.com/",
+    "submit_url": "https://land-book.com/submission-guidelines",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Anyone can submit; tick 'I'm the author' for your own site",
+    "rules": [
+      "No submission fee for websites",
+      "Anyone can submit, but not every site is accepted",
+      "Tick 'I'm the author of this website' for your own site; it lands on your profile",
+      "Review takes a few days up to one month",
+      "No email within a month means it was not featured",
+      "Criteria: design trends, aesthetics, usability, accessibility, content",
+      "Template listing is paid after approval; ads start at 50,000 impressions"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Site account implied (author site goes to your profile); submit form not opened",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://land-book.com/submission-guidelines",
+      "https://land-book.com/advertise",
+      "https://land-book.com/submit-template"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "landing-love",
+    "name": "Landing Love",
+    "type": "Design",
+    "url": "https://www.landing.love/",
+    "submit_url": "mailto:submit@landing.love",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Anyone may send a page, including the maker",
+    "rules": [
+      "Email submit@landing.love with the live URL",
+      "Include who made it, one line on what is worth watching, optional your name",
+      "Must be a live landing page, not a Figma file, Dribbble concept or video",
+      "Must have something worth watching: loader, scroll sequence, type motion",
+      "Home or campaign page only; dashboards and signed-in screens are not wanted",
+      "Hand-reviewed one at a time; no queue and no automatic reply",
+      "Accepted pages are recorded as full-page video"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "None; email only",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.landing.love/submit"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "landingfolio",
+    "name": "Landingfolio",
+    "type": "Design",
+    "url": "https://www.landingfolio.com/",
+    "submit_url": "https://www.landingfolio.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "You can submit your own page or one you admire; submitting is a paid member perk",
+    "rules": [
+      "Submissions need a Pro membership: $49 per year or $59 forever",
+      "Paste the live URL; the site takes the screenshot",
+      "A curator reviews every submission; most do not get in",
+      "Wanted: live page for a real product, strong type, colour and layout",
+      "Wanted: loads fast and works on mobile",
+      "Rejected: template demos, placeholder copy, broken or under-construction pages"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Landingfolio account with paid membership",
+    "cost": "paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.landingfolio.com/submit"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "lapa-ninja",
+    "name": "Lapa Ninja",
+    "type": "Design",
+    "url": "https://www.lapa.ninja/",
+    "submit_url": "mailto:hi@lapa.ninja",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Page only offers a 'Submit your website' link and hi@lapa.ninja; no rules found",
+    "rules": [
+      "Contact for submissions: hi@lapa.ninja",
+      "Support: support@lapa.ninja",
+      "Gallery has 7,300+ landing pages, updated daily",
+      "Lapa Pro ($9 per month) is for saving and ad-free browsing, not for submitting",
+      "No submit rules, fees or image sizes found; /submit/ returns 404"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "gallery updated daily",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.lapa.ninja/about/",
+      "https://www.lapa.ninja/pro/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "layers",
+    "name": "Layers",
+    "type": "Design",
+    "url": "https://layers.to/",
+    "submit_url": "https://layers.to/",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "No advertising in profile or comments; only post work you made or may share",
+    "rules": [
+      "Join for free, then post work; no separate submit form",
+      "Only post work you made or have permission to share",
+      "No spam or advertising in profile or comments",
+      "No posting the same thing over and over",
+      "Job and ad listings are paid, 30 days each, reviewed by a person",
+      "Image and video size limits not stated on pages read",
+      "Support: support@layers.to"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Free Layers account",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://layers.to/",
+      "https://layers.to/about",
+      "https://layers.to/support",
+      "https://layers.to/legal/terms-and-conditions"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "lobsters",
+    "name": "Lobsters",
+    "type": "Community",
+    "url": "https://lobste.rs",
+    "submit_url": "https://lobste.rs/stories/new",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Self-promo should be under a quarter of your stories and comments in the last year.",
+    "rules": [
+      "Invitation tree: you need an invite; the quickest way is to talk to a member (authors of posted links can ask in chat).",
+      "New users (first 70 days) cannot submit self-promo.",
+      "Self-promo under 25% of your stories and comments over the last year; not a write-only tool for product announcements.",
+      "Every story must be tagged from a predefined tag list. Tags show, announce, meta, ask and others are restricted for new users.",
+      "Narrowly on computing; off-topic includes entrepreneurship, management, careers, self-help.",
+      "Users can suggest title and tag edits; a quorum can apply them (for example removing a site name)."
+    ],
+    "title_format": "No formal title rules; titles may be edited by community votes",
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Invite only; account older than 70 days to post self-promo.",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://lobste.rs/about"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "medium",
+    "name": "Medium",
+    "type": "Blog",
+    "url": "https://medium.com",
+    "submit_url": "https://medium.com",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "First party promotion allowed; posting mainly to drive traffic to your product is spam.",
+    "rules": [
+      "Medium Rules: you may promote and link to your own business or website, but not third-party brands.",
+      "Spam includes posting content primarily to drive traffic or search ranking to an external site or product.",
+      "Canonical: More settings > Advanced Settings > 'This story was originally published elsewhere'; only the author can set it.",
+      "Import tool (Stories > Import a story) backdates the post and adds the canonical link automatically; own content only.",
+      "Partner Program: members-only stories earn when a member reads 30 seconds or more.",
+      "Cover image size, title length and tag limit not found on pages read."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Free Medium account; Partner Program needs a separate join.",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://web.archive.org/web/2026/https://policy.medium.com/medium-rules-30e5502c4eb4",
+      "https://web.archive.org/web/2026/https://help.medium.com/hc/en-us/articles/360033930293-Set-a-canonical-link",
+      "https://web.archive.org/web/2026/https://help.medium.com/hc/en-us/articles/214550207-Import-post",
+      "https://web.archive.org/web/2026/https://medium.com/creators"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "one-page-love",
+    "name": "One Page Love",
+    "type": "Design",
+    "url": "https://onepagelove.com/",
+    "submit_url": "https://onepagelove.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Form accepts your own site or one you admire",
+    "rules": [
+      "Only one-page sites; main nav must link to sections of the same page",
+      "Accepted: links to Support, Privacy, Terms, Blog; portfolios with overlay projects",
+      "Not accepted: nav linking to other pages or separate project pages",
+      "Not accepted: template sites with minimal changes",
+      "Form asks first name, email, site URL, live demo URL if a template",
+      "Two types: Unique Inspiration or Website Template (for sale or download)",
+      "Reviewed daily; you hear by email only if it is a good fit"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "No account; name and email on the form",
+    "cost": "free",
+    "cadence": "reviewed daily",
+    "checked": "2026-12-06",
+    "source": [
+      "https://onepagelove.com/submit"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-claudeai",
+    "name": "r/ClaudeAI",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/ClaudeAI/",
+    "submit_url": "https://www.reddit.com/r/ClaudeAI/submit",
+    "members": 1339748,
+    "self_promo": "limited",
+    "self_promo_note": "Promoting a project is allowed if you built it with Claude, explain how Claude helped, it is free to try, and OP karma is over 100.",
+    "rules": [
+      "Project must be built with Claude or Claude Code, or built for Claude, by you.",
+      "Describe what you built, how Claude helped in detail, and what it does.",
+      "Project must be free to try and say so; paid tiers are fine.",
+      "Keep promotional language minimal. No referral links; a plain project link is fine.",
+      "Feed posts require OP karma over 100.",
+      "Use a relevant flair. Performance and bug complaints go in the megathreads."
+    ],
+    "title_format": null,
+    "flair": "Built with Claude (or Promotion)",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Karma over 100",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/ClaudeAI/about/rules",
+      "https://www.reddit.com/r/ClaudeAI/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-codex",
+    "name": "r/codex",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/codex/",
+    "submit_url": "https://www.reddit.com/r/codex/submit",
+    "members": 239865,
+    "self_promo": "allowed",
+    "self_promo_note": "No promotion rule. A Showcase flair exists and showcases skip the karma delay queue. Posts must relate to Codex.",
+    "rules": [
+      "Posts must be directly related to the Codex suite of tools.",
+      "High-information posts get the most priority: setup details, prompts, screenshots, before and after.",
+      "Showcase posts and high-effort posts are not delayed by low r/codex karma.",
+      "Use the right flair or the post may be deleted; a bot may change it.",
+      "Moderation is partly automated and uses BotBouncer. Send modmail if a post is wrongly removed."
+    ],
+    "title_format": null,
+    "flair": "Showcase",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Higher r/codex comment karma gives higher priority; showcases exempt",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/codex/about/rules",
+      "https://www.reddit.com/r/codex/about.json"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-design",
+    "name": "r/Design",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/Design/",
+    "submit_url": "https://www.reddit.com/r/Design/submit",
+    "members": 4470921,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 1 bans promoting your own products, services, brand or shop. Showing your own design work with a context comment is allowed.",
+    "rules": [
+      "No promotional or commercial activity. You cannot promote your own products, services, brand or shop.",
+      "Work you share must have a comment explaining its objective, audience and design decisions.",
+      "Credit others' work. Use the matching flair.",
+      "No memes, AI farming or low-quality posts. Obvious AI-generated posts get a ban.",
+      "Artwork must have a functional purpose."
+    ],
+    "title_format": null,
+    "flair": "My Own Work (Rule 3)",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/Design/about/rules",
+      "https://www.reddit.com/r/Design/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-learnprogramming",
+    "name": "r/learnprogramming",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/learnprogramming/",
+    "submit_url": "https://www.reddit.com/r/learnprogramming/submit",
+    "members": 4434439,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 6 bans app and website showcases and review requests. Tutorial self-promotion needs prior participation and a non-spammy history.",
+    "rules": [
+      "No app or website review requests or showcases. Do not link a final product or demo.",
+      "Resource or tutorial self-promotion needs high quality, complete content, and a history that is not mostly promotion.",
+      "First-time posters with no prior participation cannot self-promote.",
+      "No AI-generated posts or comments, and no vibe or agentic coding. AI content gets an instant ban.",
+      "Links must go directly to the destination: no shorteners, referral links or intermediary pages.",
+      "Posts must be self-posts."
+    ],
+    "title_format": null,
+    "flair": "Tutorial or Resource",
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Prior participation in the sub before any self-promotion",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/learnprogramming/about/rules",
+      "https://www.reddit.com/r/learnprogramming/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-macosprogramming",
+    "name": "r/macosprogramming",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/macosprogramming/",
+    "submit_url": "https://www.reddit.com/r/macosprogramming/submit",
+    "members": 4616,
+    "self_promo": "limited",
+    "self_promo_note": "App promotion needs prior mod permission, except open source apps (App Store ones must be free with no IAP or subscription).",
+    "rules": [
+      "Open source apps may be shared; if on the App Store they must be free with no in-app purchases or subscriptions.",
+      "Everything else needs prior permission from the mods. Direct advertising is not allowed.",
+      "Do not DM people to advertise your app; this can mean a permanent ban.",
+      "Posts must be about macOS software development only.",
+      "No repetitive promotion, link spam, affiliate content or low-effort AI content."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Prior permission from mods for non-open-source apps",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/macosprogramming/about/rules",
+      "https://www.reddit.com/r/macosprogramming/about.json",
+      "https://www.reddit.com/r/macosprogramming/comments/1mgthzh/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-swift",
+    "name": "r/swift",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/swift/",
+    "submit_url": "https://www.reddit.com/r/swift/submit",
+    "members": 143780,
+    "self_promo": "limited",
+    "self_promo_note": "Tolerated for people who contribute. Under 5% of posts and comments, 5+ posts there, account 2+ months old.",
+    "rules": [
+      "Self promotion must be under 5% of your posts and comments, including comments.",
+      "With fewer than 5 posts or comments in the sub, or an account under 2 months old, no self promotion.",
+      "Posts must be about the Swift language.",
+      "Link the original source; no URL shorteners or rehosting.",
+      "Search before asking questions."
+    ],
+    "title_format": null,
+    "flair": "Project",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "5+ posts/comments in the sub, account 2+ months old",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/swift/about/rules",
+      "https://www.reddit.com/r/swift/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-swiftui",
+    "name": "r/SwiftUI",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/SwiftUI/",
+    "submit_url": "https://www.reddit.com/r/SwiftUI/submit",
+    "members": 65220,
+    "self_promo": "limited",
+    "self_promo_note": "Only open source apps with source code. Not a marketplace and not a design showcase.",
+    "rules": [
+      "Only promote open source apps: provide the source code, preferably a GitHub link.",
+      "Posts must be about SwiftUI; UI feedback only counts if you share code.",
+      "This is not a design showcase. Add source code or an explanation of how it works.",
+      "Selling code, templates or prebuilt apps is not allowed.",
+      "No low-effort posts; search before asking."
+    ],
+    "title_format": null,
+    "flair": "Promotion (must include link to source code)",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/SwiftUI/about/rules",
+      "https://www.reddit.com/r/SwiftUI/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-ui_design",
+    "name": "r/UI_Design",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/UI_Design/",
+    "submit_url": "https://www.reddit.com/r/UI_Design/submit",
+    "members": 244432,
+    "self_promo": "limited",
+    "self_promo_note": "Products and services cannot be promoted. Feedback posts need context and no self-promotion in images, titles or comments.",
+    "rules": [
+      "No promotion of services or products. Posts serving mainly as self-promotion are not permitted.",
+      "Feedback requests need clear screenshots, project goals, tools used and the feedback you want.",
+      "No self-promotion in images, titles or comments. Keep design updates in one post.",
+      "If AI helped any part of the design, put [AI] in the title and use the [AI] flair.",
+      "No job offers or hire-me posts."
+    ],
+    "title_format": "Add [AI] at the start if AI was used in any part",
+    "flair": "Feedback Request",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/UI_Design/about/rules",
+      "https://www.reddit.com/r/UI_Design/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-userinterface",
+    "name": "r/userinterface",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/userinterface/",
+    "submit_url": "https://www.reddit.com/r/userinterface/submit",
+    "members": 804,
+    "self_promo": "unknown",
+    "self_promo_note": "Restricted sub: new posts may need mod approval. Rules page and sidebar are empty.",
+    "rules": [
+      "Subreddit type is restricted. No rules or sidebar text are published."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Possibly approved poster (restricted sub)",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/userinterface/about/rules",
+      "https://www.reddit.com/r/userinterface/about.json"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "r-vibecoding",
+    "name": "r/vibecoding",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/vibecoding/",
+    "submit_url": "https://www.reddit.com/r/vibecoding/submit",
+    "members": 410218,
+    "self_promo": "limited",
+    "self_promo_note": "Vibe-coded project posts must show how you built it. Vibe coding dev tools need mod approval first via the X community.",
+    "rules": [
+      "Posts about your vibe-coded project must include how you built it: tools, process and workflow, build insights.",
+      "A bare link with no details is removed as low-effort promo.",
+      "Vibe coding dev tools must be approved by mods via the Vibe Coding community on X, then one intro post only.",
+      "Keep AI use to a minimum in posts and comments; fully generated AI text is not allowed.",
+      "No vibe coding pessimism; critique must be constructive."
+    ],
+    "title_format": "Here is the project; here is how I made it (encouraged format)",
+    "flair": "Showcase/Project",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/vibecoding/about/rules",
+      "https://www.reddit.com/r/vibecoding/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-web_design",
+    "name": "r/web_design",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/web_design/",
+    "submit_url": "https://www.reddit.com/r/web_design/submit",
+    "members": 984345,
+    "self_promo": "limited",
+    "self_promo_note": "No self-promotion or commercial promotion. Feedback or showing a project only in the weekly Showoff Saturday and Feedback Weekend threads.",
+    "rules": [
+      "No self-promotion. Follow the Reddit 9:1 rule.",
+      "No commercial promotions or solicitations; violations can mean a ban.",
+      "Feedback requests are not allowed outside the Feedback Weekend threads.",
+      "No memes, screenshots of bad design, lists or surveys.",
+      "Blog posts need moderator approval."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "comment only",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Showoff Saturday / Feedback Weekend threads",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/web_design/about/rules",
+      "https://www.reddit.com/r/web_design/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-webdev",
+    "name": "r/webdev",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/webdev/",
+    "submit_url": "https://www.reddit.com/r/webdev/submit",
+    "members": 3337446,
+    "self_promo": "limited",
+    "self_promo_note": "Commercial promotion is banned. Projects (not products) only on Showoff Saturday with the right flair.",
+    "rules": [
+      "No commercial promotions or solicitations. Violations can result in a ban.",
+      "No excessive self-promotion. Follow the Reddit 9:1 rule.",
+      "Showing a project or asking for feedback is limited to Showoff Saturday; other days it is removed.",
+      "Think project, not product. Focus on technical details and why it matters to the audience.",
+      "No low-effort or LLM-generated posts or comments."
+    ],
+    "title_format": null,
+    "flair": "Showoff Saturday",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Saturdays only (Showoff Saturday)",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/webdev/about/rules",
+      "https://www.reddit.com/r/webdev/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-websitefeedback",
+    "name": "r/websitefeedback",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/websitefeedback/",
+    "submit_url": "https://www.reddit.com/r/websitefeedback/submit",
+    "members": 9135,
+    "self_promo": "limited",
+    "self_promo_note": "For feedback only. Purely promotional posts are removed. Needs a live URL, context and what feedback you want.",
+    "rules": [
+      "Include a working URL to the site. Screenshots alone are not enough.",
+      "Describe what the site is for, the audience and the exact feedback you want.",
+      "No purely promotional posts. No requests for SEO help, traffic or votes.",
+      "Do not repost the same site; after updates repost after 30 days and say what changed in the title.",
+      "Flair is required. Use the AI Site flair if AI built the site.",
+      "Only websites you or your team built."
+    ],
+    "title_format": "When reposting after 30 days, say what changed in the title",
+    "flair": "App / SaaS or Business / Commercial; AI Site if AI-built",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Same site again only after 30 days",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/websitefeedback/about/rules",
+      "https://www.reddit.com/r/websitefeedback/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "siteinspire",
+    "name": "Siteinspire",
+    "type": "Design",
+    "url": "https://www.siteinspire.com/",
+    "submit_url": "https://www.siteinspire.com/submissions",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "You can submit your own sites; no paid or sponsored submissions accepted",
+    "rules": [
+      "Sign in is required; the submit page redirects to login",
+      "Paid or sponsored website submissions are not accepted; selection is by merit",
+      "Sites are picked by Daniel Howells; no rigid criteria, focus on creativity and quality visuals",
+      "High volume of daily submissions; no review time stated",
+      "Contact: mail@siteinspire.com",
+      "Studios can pay for Premium Profiles ($250/mo) or job posts ($100-300/mo)"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Siteinspire account (sign in)",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.siteinspire.com/about",
+      "https://www.siteinspire.com/sponsorship"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "downloadcrew",
+    "name": "Downloadcrew",
+    "type": "Directory",
+    "url": "https://www.downloadcrew.com",
+    "submit_url": "https://www.downloadcrew.com/user/feedback?problem=misc",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No developer rules page found; submissions go through a feedback form.",
+    "rules": [
+      "Contact form has an option 'Submit your software'; it asks for the URL your enquiry relates to, name and email.",
+      "Site says every download is individually reviewed and tested ('hand-selected').",
+      "Has a Mac section; no stated screenshot, icon or license rules found.",
+      "Site has user login and register, but the form page does not say an account is required."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.downloadcrew.com/",
+      "https://www.downloadcrew.com/user/feedback?problem=misc"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "filehorse",
+    "name": "FileHorse",
+    "type": "Directory",
+    "url": "https://www.filehorse.com",
+    "submit_url": "https://www.filehorse.com/submit/",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Developers are invited to request a listing through the contact form; they decide what is published.",
+    "rules": [
+      "Submit through the contact form (https://www.filehorse.com/contact/); say if you are the developer, company rep or agent.",
+      "Send program name and version, website, download link, license type (Open Source, Freeware, Demo, Trial, etc.).",
+      "Optional: icon (256x256 preferred), screenshots, description and features, YouTube review video, PAD file, affiliate link.",
+      "Each product is tested and scanned with VirusTotal and Google Safe Browsing; malware or PUP means decline or delist.",
+      "By submitting you let them use name, icon, screenshots and link to or mirror installers. Replies can take 48 hours or more.",
+      "Site has a Mac section (Windows and Mac tabs)."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": "icon 256x256 preferred; screenshots optional (size not stated)",
+      "video_max": "YouTube review link only"
+    },
+    "links_allowed": "body",
+    "account_needs": "None stated; contact form only.",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.filehorse.com/submit/",
+      "https://www.filehorse.com/contact/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "how-to-geek",
+    "name": "How-To Geek",
+    "type": "Publication",
+    "url": "https://www.howtogeek.com",
+    "submit_url": "https://www.howtogeek.com/contact/",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No pitch rules published; only a contact page with topic categories.",
+    "rules": [
+      "Contact page (also the 'Have a News Tip?' link) lists Editorial Inquiries: topic ideas, feedback, corrections or suggestions.",
+      "Separate categories exist for Events & PR (media inquiries), Advertising and Partnership Opportunities (brand advertising).",
+      "No tips or pitch email address is shown on the page; it uses a form or category links.",
+      "No stated rules for app review requests; pitch through Editorial Inquiries."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.howtogeek.com/contact/",
+      "https://www.howtogeek.com/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "launching-next",
+    "name": "Launching Next",
+    "type": "Launch",
+    "url": "https://launchingnext.com",
+    "submit_url": "https://launchingnext.com/submit/",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Takes self-submitted startups; the form asks if it is a side project or a funded startup.",
+    "rules": [
+      "Submitting is free. Reviewed daily; you get an email only if it is published.",
+      "$99 upgrade on the next page promises consideration within 1 business day.",
+      "Headline must be 5 to 8 words. Full description 2,500 characters max.",
+      "Needs 5 to 10 tags, comma separated, a startup type (side project, bootstrapped, funded) and a 90-day marketing spend range.",
+      "Form asks your name and email (not published) and a simple 2+3 check. No account needed.",
+      "Backlink dofollow status is not stated."
+    ],
+    "title_format": "Headline of 5-8 words",
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "none, name and email on form",
+    "cost": "free tier + paid",
+    "cadence": "reviewed daily, publication not guaranteed",
+    "checked": "2026-12-06",
+    "source": [
+      "https://launchingnext.com",
+      "https://launchingnext.com/submit/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "lifehacker",
+    "name": "Lifehacker",
+    "type": "Publication",
+    "url": "https://lifehacker.com",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No pitch or tips page found; /about and /contact return 404.",
+    "rules": [
+      "No tips or pitch page or address found on lifehacker.com (Our Mission and Our Team pages have none).",
+      "Ziff Davis corporate page lists press@ziffdavis.com for media/press inquiries, not an editorial tips address.",
+      "Editorial AI policy requires disclosure of AI use; relevant if a pitch is AI written.",
+      "Pitch a named writer by byline; no stated rules for app review requests."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://lifehacker.com/our-mission",
+      "https://lifehacker.com/our-team",
+      "https://www.ziffdavis.com/about/contacts"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "makeuseof",
+    "name": "MakeUseOf",
+    "type": "Publication",
+    "url": "https://www.makeuseof.com",
+    "submit_url": "https://www.makeuseof.com/contact/",
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No pitch rules published; only a contact page with topic categories.",
+    "rules": [
+      "Contact page lists Editorial Inquiries: topic ideas, feedback, corrections or suggestions.",
+      "Separate categories exist for Events & PR (media inquiries), Advertising and Partnership Opportunities (brand advertising).",
+      "No tips or pitch email address shown on the page; Valnet network, same contact layout as How-To Geek.",
+      "No stated rules for app review requests; pitch through Editorial Inquiries."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.makeuseof.com/contact/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "mastodon",
+    "name": "Mastodon",
+    "type": "Social",
+    "url": "https://joinmastodon.org/",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "Rules and media limits are set by each server; figures here are the Mastodon defaults",
+    "rules": [
+      "Default post length 500 characters; each link counts as 23",
+      "Up to 4 images per post, 16 MB each (PNG, JPG, HEIF, WEBP, AVIF)",
+      "One video per post, up to 99 MB (MP4, M4V, MOV, WebM)",
+      "One GIF per post, up to 16 MB, converted to silent MP4",
+      "Media limits and character limit are server-set; check your server",
+      "Content warning collapses the post and blurs attached media",
+      "Pin up to 5 posts; featured hashtags show on profile"
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": 4,
+      "sizes": "image max 16 MB, scaled to about 8.3 megapixels; GIF under 1 megapixel",
+      "video_max": "99 MB, one per post (server-set)"
+    },
+    "links_allowed": "body",
+    "account_needs": "Account on any Mastodon server",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://docs.joinmastodon.org/user/posting/",
+      "https://docs.joinmastodon.org/user/discoverability/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-appbusiness",
+    "name": "r/appbusiness",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/appbusiness/",
+    "submit_url": "https://www.reddit.com/r/appbusiness/submit",
+    "members": 159257,
+    "self_promo": "megathread only",
+    "self_promo_note": "No promotion of your own apps or business. Use the weekly app feedback thread on Friday.",
+    "rules": [
+      "No promotion of your own apps. Use the weekly app feedback thread on Friday.",
+      "No promotion of your business or agency services. Informative posts that help app founders are allowed.",
+      "Posts must be relevant to the app business: ideas, marketing, launch, analytics, ASO."
+    ],
+    "title_format": null,
+    "flair": "Showcase",
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Weekly feedback thread, Fridays",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/appbusiness/about/rules",
+      "https://www.reddit.com/r/appbusiness/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-entrepreneur",
+    "name": "r/Entrepreneur",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/Entrepreneur/",
+    "submit_url": "https://www.reddit.com/r/Entrepreneur/submit",
+    "members": 5318900,
+    "self_promo": "banned",
+    "self_promo_note": "Rule 1 bans promotion and URLs. Free offers go only in the designated weekly threads. Permanent ban for violations.",
+    "rules": [
+      "No selling, promoting or driving traffic to your profile, company or content. No dropping URLs or asking for DMs.",
+      "Free offers and promotions belong only in the designated weekly threads.",
+      "You must take part in comments on other posts before posting yourself.",
+      "Posts must be specific, practical and grounded in real entrepreneurial effort.",
+      "Original, human content only. AI-generated posts or comments are not allowed.",
+      "Self-posts only."
+    ],
+    "title_format": null,
+    "flair": "Success Story or Lessons Learned",
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": "Comment on other posts first",
+    "cost": "free",
+    "cadence": "Designated weekly threads for free offers",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/Entrepreneur/about/rules",
+      "https://www.reddit.com/r/Entrepreneur/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-startup_ideas",
+    "name": "r/Startup_Ideas",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/Startup_Ideas/",
+    "submit_url": "https://www.reddit.com/r/Startup_Ideas/submit",
+    "members": 357321,
+    "self_promo": "limited",
+    "self_promo_note": "Sidebar says this is not the place to promote a company or product. Discussing your startup is fine. Posts that are mostly promotion may be removed.",
+    "rules": [
+      "Not a place to promote your company or product. Posts that are more promotion than anything else may be removed.",
+      "Discussing your startup is fine. The rules page lists no formal rules. Self-posts only."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/Startup_Ideas/about/rules",
+      "https://www.reddit.com/r/Startup_Ideas/about.json"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "r-startups",
+    "name": "r/startups",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/startups/",
+    "submit_url": "https://www.reddit.com/r/startups/submit",
+    "members": 2159282,
+    "self_promo": "megathread only",
+    "self_promo_note": "No promotion of any kind. You may share your startup only in the Monthly Share Your Startup thread.",
+    "rules": [
+      "No direct sales, ads or promotional posts of any kind. Only the stickied threads are exceptions.",
+      "You may share your startup in the Monthly Share Your Startup thread.",
+      "Do not tie a post to your own project by name or URL. Posts need 250+ characters.",
+      "Feedback requests belong in the weekly Feedback Thread only.",
+      "In comments, link only content you have no affiliation with. Affiliate links are banned.",
+      "Do not ask for DMs. Self-posts only."
+    ],
+    "title_format": null,
+    "flair": "I will not promote",
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "none",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Monthly Share Your Startup thread",
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/startups/about/rules",
+      "https://www.reddit.com/r/startups/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "r-wetalksoftware",
+    "name": "r/WeTalkSoftware",
+    "type": "Reddit",
+    "url": "https://www.reddit.com/r/WeTalkSoftware/",
+    "submit_url": "https://www.reddit.com/r/WeTalkSoftware/submit",
+    "members": 79,
+    "self_promo": "allowed",
+    "self_promo_note": "Developers may showcase software with meaningful information. Disclose affiliation. Very new, tiny sub.",
+    "rules": [
+      "Developers may showcase their software when posts contain meaningful information.",
+      "No repetitive advertising, link dumping or unsolicited promotional replies.",
+      "Disclose if you own, develop or work for software you show.",
+      "No low-effort or duplicate posts. No piracy, malware or unsafe downloads."
+    ],
+    "title_format": null,
+    "flair": "Developer Showcase",
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://www.reddit.com/r/WeTalkSoftware/about/rules",
+      "https://www.reddit.com/r/WeTalkSoftware/about.json"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "six-colors",
+    "name": "Six Colors",
+    "type": "Publication",
+    "url": "https://sixcolors.com",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "No pitch or tips rules on the About page.",
+    "rules": [
+      "About page names Jason Snell (editor in chief) and Dan Moren (East Coast bureau chief); no pitch address shown.",
+      "Site takes sponsors (weekly sponsor slot, Sponsorships menu); paid placement is separate from reviews.",
+      "Headlines are also posted on Twitter and Mastodon; no stated rules for app review requests."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://sixcolors.com/about/"
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "softpedia",
+    "name": "Softpedia",
+    "type": "Directory",
+    "url": "https://www.softpedia.com",
+    "submit_url": "https://www.softpedia.com/user/submit.shtml",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Developer submission form; every submission is reviewed and may be declined.",
+    "rules": [
+      "Submit a PAD file (recommended) or fill the manual form. Queue takes up to 30 days; publication not guaranteed.",
+      "Asks: does it solve a task, do what it says, is it actively developed, will updates follow. Any No means do not submit.",
+      "Form needs developer name, site, email, category, file size, license, 32x32 icon URL, screenshot URL.",
+      "Two direct download links required. Short description max 128 characters; long description, changes and special requirements optional.",
+      "License list includes Freeware, Shareware, Trial, Demo, Commercialware, Freemium; price per license field; unlock code for trial builds accepted.",
+      "Supported OS list in the form shows only Windows and Unix entries, no macOS option seen; Mac fit unclear.",
+      "Live site blocks scripted fetches (403); form read from an Internet Archive copy."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": false,
+      "video": false,
+      "max_images": 1,
+      "sizes": "icon 32x32 URL; one screenshot URL (size not stated)",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "No account stated; form needs developer name, site, email and a captcha.",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://web.archive.org/web/2026/https://www.softpedia.com/user/submit.shtml",
+      "https://web.archive.org/web/2025/https://www.softpedia.com/user/submit.shtml"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "sourceforge",
+    "name": "SourceForge",
+    "type": "Directory",
+    "url": "https://sourceforge.net",
+    "submit_url": "https://sourceforge.net/software/vendors/",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Open Source Directory is for free open source projects only; a closed-source paid Mac app does not fit.",
+    "rules": [
+      "Open Source Directory: hosted software must be free and open source, with a valid open source license; others get reported.",
+      "A closed-source paid Mac app does not qualify for project creation (https://sourceforge.net/create/).",
+      "Business Software side has a vendor listing form at /software/vendors/, with paid listing upgrades (category ranking, AI search boost).",
+      "Free basic listing terms and image sizes were not stated on pages read."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "SourceForge account (Join/Login).",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://sourceforge.net/p/forge/documentation/userfaq/",
+      "https://sourceforge.net/create/",
+      "https://sourceforge.net/software/vendors/"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "startupbase",
+    "name": "StartupBase",
+    "type": "Launch",
+    "url": "https://startupbase.io",
+    "submit_url": "https://startupbase.io/launch",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Launch platform for your own product.",
+    "rules": [
+      "Free launch: needs the StartupBase badge on your site, date assigned from the queue, about 4 to 5 weeks wait.",
+      "Premium from $39 (Black Friday $25 for first 100, until 5 December): pick any date within 30 days, guaranteed homepage feature, DR 76+ dofollow backlink, no badge.",
+      "Launches go live daily at 12:00 AM PST.",
+      "Review article add-on: $199 list, $79 Black Friday; 1,000+ word review with dofollow links.",
+      "Outrank: pay what you want from $29 once to sit on the homepage board, no submission, no account.",
+      "Sign in via Google, LinkedIn or X; email sign-in only for existing accounts."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Google, LinkedIn or X sign-in",
+    "cost": "free tier + paid",
+    "cadence": "daily at 12:00 AM PST",
+    "checked": "2026-12-06",
+    "source": [
+      "https://startupbase.io",
+      "https://startupbase.io/launch",
+      "https://startupbase.io/submit",
+      "https://startupbase.io/advertise"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "tidbits",
+    "name": "TidBITS",
+    "type": "Publication",
+    "url": "https://tidbits.com",
+    "submit_url": "https://tidbits.com/contact/",
+    "members": null,
+    "self_promo": "limited",
+    "self_promo_note": "Pitches by email only; no guest posts, sponsored posts, link insertions or press releases.",
+    "rules": [
+      "Article pitches go to Adam C. Engst: ace@tidbits.com (page says all usernames are @tidbits.com; email is preferred).",
+      "No guest posts, sponsored posts or link insertions. Do not send press releases; they are not read.",
+      "Personalized app pitches are OK if the app suits older Apple readers and does something out of the ordinary.",
+      "Skip crowded categories. If AI helps write the pitch, edit it hard; they dislike the words 'honest' and 'genuine'.",
+      "Watchlist editor Agen Schmitz (agen@tidbits.com) covers app updates; site has a Mac App Updates category."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": false,
+      "gallery": false,
+      "video": false,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": null,
+    "cost": "free",
+    "cadence": "Weekly issue",
+    "checked": "2026-12-06",
+    "source": [
+      "https://tidbits.com/contact/"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "tiktok",
+    "name": "TikTok",
+    "type": "Social",
+    "url": "https://www.tiktok.com/",
+    "submit_url": null,
+    "members": null,
+    "self_promo": "unknown",
+    "self_promo_note": "not reachable: support.tiktok.com and developers.tiktok.com blocked automated reads (503/blank) after 4 tries",
+    "rules": [],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": null,
+      "gallery": null,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "TikTok account",
+    "cost": "free",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [],
+    "confidence": "low"
+  },
+  {
+    "id": "tinylaunch",
+    "name": "TinyLaunch",
+    "type": "Launch",
+    "url": "https://tinylaunch.com",
+    "submit_url": "https://tinylaunch.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Launch platform for your own product.",
+    "rules": [
+      "Standard launch is free: live on homepage for multiple days, standard queue; top 3 get a badge and high-authority backlink.",
+      "Premium launch $39: skip the queue, launch next Monday, guaranteed DR 75+ dofollow backlink, random showcase between 3rd and 4th place.",
+      "Name 1 to 30 characters. Tagline 1 to 60 characters. Description 1 to 10,000 characters, HTML.",
+      "Logo is required: PNG, JPG or WebP, at most 209,715 bytes (about 200 KB).",
+      "Needs a category and an account (Google, GitHub, X or email). Maker handle 5 to 20 characters.",
+      "Featured spots: Top Spot $30 a week, Mid-Feed Spot $15 a week. Public review $399, private feedback $249."
+    ],
+    "title_format": "Name (max 30) + tagline (max 60 characters)",
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": "logo PNG/JPG/WebP, max 209715 bytes",
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Account via Google, GitHub, X or email",
+    "cost": "free tier + paid",
+    "cadence": "Monday launches, free queue",
+    "checked": "2026-12-06",
+    "source": [
+      "https://tinylaunch.com/pricing",
+      "https://tinylaunch.com/submit",
+      "https://tinylaunch.com/llms.txt"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "turbo0",
+    "name": "Turbo0",
+    "type": "Launch",
+    "url": "https://turbo0.com",
+    "submit_url": "https://turbo0.com/submit",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Directory for content creation products only, so a Mac activity monitor is a poor fit.",
+    "rules": [
+      "Directory is for content creator tools (video, audio, image, writing and so on). Submissions are reviewed for relevance.",
+      "Free plan: reviewed and listed within 2 weeks, 3 dofollow links, a backlink to Turbo0 is required, site needs Ahrefs DR above 10.",
+      "Basic $29.90 (list $49.90): listed immediately, Turbo0 backlink optional, 3 dofollow links.",
+      "Pro $99.90 (list $149.90): 5 dofollow links, featured listing with border, premium support.",
+      "Review blog plus SEO package $199 (list $249), article delivered within 7 days.",
+      "Submission form needs a signed-in account (Google or GitHub)."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": null,
+      "gallery": null,
+      "video": null,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "body",
+    "account_needs": "Account via Google or GitHub",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://turbo0.com",
+      "https://turbo0.com/pricing",
+      "https://turbo0.com/submit.md"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "uptodown",
+    "name": "Uptodown",
+    "type": "Directory",
+    "url": "https://en.uptodown.com",
+    "submit_url": "https://en.uptodown.com/developers-console",
+    "members": null,
+    "self_promo": "allowed",
+    "self_promo_note": "Developers publish their own apps through the free Developers Console.",
+    "rules": [
+      "Developers Console publishes Android, Windows or Mac apps; registration and publishing are free.",
+      "Steps: sign up, upload the app or claim its authorship, track downloads. Help Center holds the details.",
+      "Every app goes through evaluation and quality checks; rejection is notified, and changed apps must be resubmitted.",
+      "Developer sets prices of in-app products; no mandatory SDK or revenue share. Uptodown may use your assets to promote itself.",
+      "Footer lists paid 'Promote your app' and 'Uptodown Ads' services; their terms were not read.",
+      "Screenshot and icon sizes not found on pages read."
+    ],
+    "title_format": null,
+    "flair": null,
+    "media": {
+      "images": true,
+      "gallery": true,
+      "video": true,
+      "max_images": null,
+      "sizes": null,
+      "video_max": null
+    },
+    "links_allowed": "unknown",
+    "account_needs": "Free developer account on the Developers Console.",
+    "cost": "free tier + paid",
+    "cadence": null,
+    "checked": "2026-12-06",
+    "source": [
+      "https://en.uptodown.com/developers-console",
+      "https://en.uptodown.com/developers-zone/services"
+    ],
+    "confidence": "medium"
+  }
+]
