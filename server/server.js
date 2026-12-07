@@ -93,19 +93,22 @@ const vaultView = (ch, e = {}) => ({ login_url: e.login_url || null, user: e.use
 // https on a public address only, 10 s and 2 MB per file. Returns { buf, ext } or null.
 const ICON_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/x-icon': 'ico', 'image/vnd.microsoft.icon': 'ico' };
 export async function findIcon(site, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+  const signal = AbortSignal.timeout(20000); // one budget for every hop and every icon link
   const get = async (start) => {
     let u = start;
     for (let hop = 0; hop < 4; hop++) {
       const url = new URL(u);
       if (url.protocol !== 'https:' || url.hostname === 'localhost') return null;
       const host = url.hostname.replace(/^\[|\]$/g, '');
-      const addrs = net.isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+      if (net.isIP(host)) return null; // a page never needs an IP-literal icon link
+      // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
+      const addrs = await lookup(host, { all: true });
       if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
-      const r = await fetchImpl(u, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit icon' } });
+      const r = await fetchImpl(u, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit icon' } });
       if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { await r.body?.cancel(); u = new URL(r.headers.get('location'), u).href; continue; }
       if (!r.ok || +r.headers.get('content-length') > MAX_BYTES) { await r.body?.cancel(); return null; }
-      const buf = Buffer.from(await r.arrayBuffer());
-      return buf.length > MAX_BYTES ? null : { buf, type: (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), url: u };
+      const buf = await readCapped(r);
+      return !buf ? null : { buf, type: (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), url: u };
     }
     return null;
   };
@@ -131,8 +134,18 @@ export async function findIcon(site, { fetchImpl = fetch, lookup = dns.lookup } 
 // stays https on the channel's site and on a public address. 10 s in all, 2 MB at most.
 const MAX_BYTES = 2e6;
 const siteOf = (u) => { try { return new URL(u).hostname.replace(/^(www|old)\./, ''); } catch { return null; } };
-const privateIp = (ip) => /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)
-  || /^(::1?$|f[cd]|fe[89ab]|::ffff:(127|10|0|169\.254|192\.168)\.)/i.test(ip);
+const blocked = new net.BlockList();
+for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16]]) blocked.addSubnet(a, n, 'ipv4');
+for (const [a, n] of [['::', 127], ['fc00::', 7], ['fe80::', 10]]) blocked.addSubnet(a, n, 'ipv6');
+// IPv4-mapped IPv6 (::ffff:7f00:1 or ::ffff:127.0.0.1) is checked as the IPv4 address it maps to.
+const mapped = (ip) => { const m = /^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/i.exec(ip); if (!m) return null; if (m[1]) return m[1]; const a = parseInt(m[2], 16), b = parseInt(m[3], 16); return [a >> 8, a & 255, b >> 8, b & 255].join('.'); };
+export const privateIp = (ip) => { const v4 = net.isIPv4(ip) ? ip : mapped(ip); return v4 ? blocked.check(v4, 'ipv4') : !net.isIPv6(ip) || blocked.check(ip, 'ipv6'); };
+// Reads a response body up to MAX_BYTES; null when it is larger.
+async function readCapped(r) {
+  const reader = r.body.getReader(); const parts = []; let size = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > MAX_BYTES) { await reader.cancel(); return null; } parts.push(value); }
+  return Buffer.concat(parts);
+}
 export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
   const own = new Set([ch.url, ch.submit_url, ch.rules_url, ...[].concat(ch.source || [])].filter(Boolean));
   const site = siteOf(ch.url);

@@ -288,3 +288,16 @@ test('overlay scroll knob stays inside its bar at the end', async () => {
   }
   assert.deepEqual(knobBox(500, 500, 0), { size: 0, pos: 0 });
 });
+
+test('privateIp: mapped IPv6 and private ranges are blocked, public passes', async () => {
+  const { privateIp } = await import('../server/server.js');
+  for (const ip of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:a9fe:a9fe']) assert.ok(privateIp(ip), ip);
+  for (const ip of ['1.1.1.1', '93.184.216.34', '2606:4700::1111', '::ffff:101:101']) assert.ok(!privateIp(ip), ip);
+});
+
+test('findIcon: a body over 2 MB with no content-length is refused', async () => {
+  const { findIcon } = await import('../server/server.js');
+  const big = () => new Response(new ReadableStream({ start(c) { for (let i = 0; i < 3; i++) c.enqueue(new Uint8Array(1e6)); c.close(); } }), { headers: { 'content-type': 'image/png' } });
+  const fetchImpl = async (u) => (u.endsWith('/') ? new Response('<html></html>', { headers: { 'content-type': 'text/html' } }) : big());
+  assert.equal(await findIcon('https://example.com/', { fetchImpl, lookup: async () => [{ address: '93.184.216.34' }] }), null);
+});
