@@ -40,10 +40,19 @@ export async function start(target) {
   if (!fs.existsSync(path.join(root, 'AGENTS.md'))) throw new Error(`${root} is not a marketing folder (no AGENTS.md). Run create-indiecrumb-marketing <folder> first.`);
   const dist = path.join(KIT, 'dist');
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`The dashboard is not built. Run "npm install && npm run build" in ${KIT}.`);
-  const { server, token } = createKitServer({ root, dist });
+  // One token per folder, kept across restarts, so the browser cookie from the first open keeps working
+  // and the plain address is enough after that.
+  const tf = path.join(root, '.indiecrumb', 'session');
+  let token = fs.existsSync(tf) ? fs.readFileSync(tf, 'utf8').trim() : '';
+  if (!/^[0-9a-f]{48}$/.test(token)) {
+    token = (await import('node:crypto')).randomBytes(24).toString('hex');
+    fs.mkdirSync(path.dirname(tf), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(tf, token + '\n', { mode: 0o600 });
+  }
+  const { server } = createKitServer({ root, dist, token });
   const port = await listen(server, PORT);
   // The only place the token is printed. The IndieCrumb key is never printed.
-  console.log(`Marketing dashboard for ${path.basename(root)}:\n  http://127.0.0.1:${port}/?t=${token}\nKeep this running. Ctrl-C stops it.`);
+  console.log(`Marketing dashboard for ${path.basename(root)}:\n  http://127.0.0.1:${port}\nFirst time in this browser, open this once:\n  http://127.0.0.1:${port}/?t=${token}\nKeep this running. Ctrl-C stops it.`);
   return server;
 }
 

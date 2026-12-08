@@ -582,7 +582,7 @@ Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows
     const t = url.searchParams.get('t');
     if (t !== null) {
       if (!same(t, token)) { res.writeHead(401, { 'Content-Type': 'text/plain' }); return res.end('Wrong link. Open the link the start command printed.'); }
-      res.writeHead(302, { 'Set-Cookie': `${cookieName()}=${token}; HttpOnly; SameSite=Strict; Path=/`, Location: '/', 'Cache-Control': 'no-store' });
+      res.writeHead(302, { 'Set-Cookie': `${cookieName()}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`, Location: '/', 'Cache-Control': 'no-store' });
       return res.end();
     }
     // A channel agent: its report token works only for PATCH /api/plan/<its app>/<its channel>.
@@ -593,7 +593,7 @@ Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows
       if (!want || !same(rt, want)) return send(res, 403, { error: 'This report token is not for this channel.' });
     } else if (!same(cookie(req), token)) {
       res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('<!doctype html><meta charset="utf-8"><title>Marketing kit</title><body style="font:16px -apple-system,sans-serif;padding:40px;color-scheme:light dark">Open the link that the start command printed in the terminal. It holds a one-time token.</body>');
+      return res.end('<!doctype html><meta charset="utf-8"><title>Marketing kit</title><body style="font:16px -apple-system,sans-serif;padding:40px;color-scheme:light dark">Open the link that the start command printed in the terminal. You need it once per browser.</body>');
     }
     try {
       if (p.startsWith('/files/apps/')) {
