@@ -9,6 +9,7 @@ AGENTS.md                this file: the procedure
 channels/channels.json   one entry per place to post: url, submit url, rules with the date checked,
                          self-promo limits, account needs, title format, flair, image sizes, cadence
 apps/<app>/plan.json     one app's plan: which channels, focus posts, status, links, due dates
+apps/<app>/match.json    the AI match: a verdict per channel for this app (see "Match channels to the app")
 apps/<app>/assets/       images and videos for that app (the dashboard lists them with their sizes)
 posts/<app>/<channel>.md long post drafts (title on the first line, then the body)
 .indiecrumb/key          the user's IndieCrumb API key. Never read it, print it, copy it, or commit it.
@@ -35,9 +36,44 @@ When the user says "start":
 1. Ask what the app is, who it is for, and which platform it runs on.
 2. Read `channels/channels.json`. Suggest 10 to 20 places that fit, in this order: free directories first
    (permanent links, low risk), then the right subreddits, then launch sites, then publications.
-3. The user ticks channels in the dashboard (step 1). Each ticked channel is a row in `plan.json`.
+3. The user ticks channels in the dashboard (step 1), by hand or with "Pick for me" after a match (see
+   "Match channels to the app"). Each ticked channel is a row in `plan.json`.
 4. Star 1 to 3 focus channels. Each gets its own hand-written post. Every other channel follows one focus
    post with the changes its rules need (title format, flair, image size, no links).
+
+## Match channels to the app
+
+The dashboard's "Ask AI to match" button copies a prompt that sends you here. You write
+`apps/<app>/match.json`; the dashboard reads it within a few seconds and its "Pick for me" menu ticks from it.
+Never change `plan.json` in this step: the user picks.
+
+1. Learn the app. Read `plan.json` (`name`, `site`), open the `site` and read the whole page, and read any
+   README or LOG in `apps/<app>/`. Write down what it does, who it is for, the platform, and the price
+   (free, one-time, subscription). Ask the user only when the site does not say.
+2. For every channel in `channels/channels.json`, read its `content`, `type`, `members`, `self_promo`,
+   `self_promo_note`, `rules`, `links_allowed`, `account_needs`, `cost`, and `checked`. Use the rules as
+   written; never guess one. If `checked` is empty, say so in `why` and give at most `long-shot`.
+3. Judge two things: does this place's audience want this kind of app, and do its rules let the maker post
+   it as it is? Pick one verdict:
+   - `great` (score 80-100): the audience wants exactly this app and the rules allow the maker to post it.
+   - `good` (60-79): a fair fit, or a great fit with small changes (flair, title format, a link in a comment).
+   - `long-shot` (30-59): it could work, but the fit is loose, the rules are strict or unclear, or it needs
+     a paid step, karma, or an older account.
+   - `skip` (0-29): self-promotion is banned, it is paid only with no clear payoff, the topic is wrong (a
+     Windows sub for a Mac app), or the rules exclude the app (open source only, free apps only).
+4. `why` is one plain line a 5-year-old gets: "Mac users who want a better Activity Monitor hang out here."
+   `changes` lists what the user must change to post there, in plain lines ("Use the flair Developer
+   Promotion"); leave it empty when nothing changes.
+5. Write the file, keys sorted, one entry for every channel:
+
+```json
+{ "made": "YYYY-MM-DD",
+  "app_summary": "2-3 plain lines: what the app does, who it is for, the price.",
+  "channels": { "r-macapps": { "score": 90, "verdict": "great",
+    "why": "One plain line.", "changes": ["One plain line per change."] } } }
+```
+
+Run it again when the app, its site, or `channels.json` changes.
 
 ## Write and post
 

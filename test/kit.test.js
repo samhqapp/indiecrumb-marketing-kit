@@ -346,3 +346,32 @@ test('rules fit: one case per level, Reddit karma read from the saved account', 
   assert.equal(fit(reddit, {}, img, { karma: 20 }).level, 'block');
   assert.equal(fit(reddit, {}, img, { karma: 500 }).level, 'ok');
 });
+
+test('pick for me: counts per pick, untouched rows only, Clear keeps started rows', async () => {
+  const { pickPatches, pickCount } = await import('../app/src/rules.js');
+  const channels = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }));
+  const match = { channels: { a: { verdict: 'great' }, b: { verdict: 'good' }, c: { verdict: 'long-shot' }, d: { verdict: 'skip' }, e: { verdict: 'skip' } } };
+  // d: ticked, untouched skip. e: ticked skip with a link (started). f: ticked, no verdict.
+  const plan = { channels: { d: { in: true, status: 'not-started' }, e: { in: true, status: 'submitted', link: 'https://x' }, f: { in: true } } };
+  const n = (id) => pickCount(pickPatches(id, channels, plan, match));
+  assert.equal(n('best'), '+1 −1', 'ticks a, unticks d; e has a link, f has no verdict');
+  assert.equal(n('good'), '+2 −1');
+  assert.equal(n('all'), '+3 −1');
+  assert.deepEqual(pickPatches('best', channels, plan, match).d, { in: false, focus: false });
+  assert.equal(n('clear'), '−2', 'd and f; e keeps its link');
+  assert.equal(pickPatches('clear', channels, plan, match).e, undefined);
+  assert.equal(pickCount(pickPatches('clear', channels, { channels: { x: { in: true, post: { title: 't' } } } }, null)), '0', 'a written post stays');
+  assert.equal(n('nope'), '0');
+});
+
+test('match route: null before the agent runs, the file after, 404 for an unknown app', async () => {
+  const k = await boot();
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","channels":{}}');
+    assert.equal(await (await k.req('/api/match/demo')).json(), null);
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'match.json'), '{"channels":{"a":{"verdict":"great"}}}');
+    assert.equal((await (await k.req('/api/match/demo')).json()).channels.a.verdict, 'great');
+    assert.equal((await k.req('/api/match/nope')).status, 404);
+  } finally { k.done(); }
+});

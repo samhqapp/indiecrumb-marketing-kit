@@ -161,3 +161,47 @@ export function fit(ch, plan = {}, assets = [], account = {}) {
   if (warn.length) return { level: 'warn', reasons: warn };
   return { level: 'ok', reasons: ['Our app and post fit the rules as they stand.'] };
 }
+
+// ---------- AI match (apps/<app>/match.json, written by the user's coding agent) ----------
+export const VERDICTS = [
+  { id: 'great', label: 'Great', color: 'var(--green)' },
+  { id: 'good', label: 'Good', color: 'var(--blue)' },
+  { id: 'long-shot', label: 'Long shot', color: 'var(--orange)' },
+  { id: 'skip', label: 'Skip', color: 'var(--gray)' },
+];
+export const verdictOf = (id) => VERDICTS.find((v) => v.id === id);
+
+// A row the user has not worked on yet: no post, no link, no status past "not started".
+export const untouched = (r) => !r || (!r.post && !r.url && !r.link && !r.posted && (!r.status || r.status === 'not-started'));
+
+// "Pick for me": each pick ticks the channels the AI put in its set and unticks untouched channels the AI
+// rated lower. "Clear my picks" unticks every untouched channel. Rows with a post, link, or status stay.
+export const PICKS = [
+  { id: 'best', label: 'Best matches only', desc: 'Only the places the AI says fit your app best.', keep: ['great'] },
+  { id: 'good', label: 'Good matches', desc: 'The best places, plus good ones that are worth a post.', keep: ['great', 'good'] },
+  { id: 'all', label: 'Try everything that could work', desc: 'Also the long shots. Leaves out only the skips.', keep: ['great', 'good', 'long-shot'] },
+  { id: 'clear', label: 'Clear my picks', desc: 'Unticks every place you have not started. Keeps the rest.', clear: true },
+];
+
+export function pickPatches(pickId, channels, plan, match) {
+  const p = PICKS.find((x) => x.id === pickId);
+  const out = {};
+  if (!p) return out;
+  for (const c of channels) {
+    const r = plan.channels?.[c.id];
+    const v = match?.channels?.[c.id]?.verdict;
+    if (p.clear) { if (r?.in && untouched(r)) out[c.id] = { in: false, focus: false }; continue; }
+    if (!v) continue; // the AI said nothing about it: leave it as it is
+    if (p.keep.includes(v)) { if (!r?.in) out[c.id] = { in: true, status: r?.status || 'not-started' }; }
+    else if (r?.in && untouched(r)) out[c.id] = { in: false, focus: false };
+  }
+  return out;
+}
+
+// "+6 −3" for the menu.
+export const pickCount = (patches) => {
+  const vals = Object.values(patches);
+  const add = vals.filter((x) => x.in).length;
+  const drop = vals.length - add;
+  return [add && `+${add}`, drop && `−${drop}`].filter(Boolean).join(' ') || '0';
+};
