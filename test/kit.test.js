@@ -541,3 +541,36 @@ test('events: hello carries the build, a plan.json write arrives within a second
     assert.ok(Date.now() - t < 1000, `took ${Date.now() - t} ms`);
   } finally { ac.abort(); k.done(); }
 });
+
+test('auto-commit: only data paths, a message that says what changed, a real commit of only those files', async () => {
+  const { dataPath, commitMessage, commitData } = await import('../lib/autocommit.js');
+  for (const p of ['apps/demo/plan.json', 'apps/demo/match.json', 'apps/demo/channels/hn/post.md', 'channels/channels.json']) assert.ok(dataPath(p), p);
+  for (const p of ['apps/demo/channels/hn/.report.json', 'apps/demo/assets/a.png', '.indiecrumb/key', 'channels/accounts.json', 'AGENTS.md', 'apps/demo/plan.json.tmp']) assert.ok(!dataPath(p), p);
+  const before = { channels: { macnative: { status: 'draft' }, alternativeto: { status: 'submitted' }, hn: { status: 'posted' } } };
+  const after = { channels: { macnative: { status: 'previewed' }, alternativeto: { status: 'submitted', checked: '2026-12-08' }, hn: { status: 'posted' } } };
+  assert.equal(commitMessage([{ app: 'demo', before, after }]), 'Plan: alternativeto checked, macnative previewed');
+  assert.equal(commitMessage([], ['apps/demo/match.json']), 'Kit data: apps/demo/match.json');
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ickit-git-'));
+  try {
+    const { execFileSync } = await import('node:child_process');
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: root, encoding: 'utf8' });
+    const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+    git('init', '-q');
+    write('apps/demo/plan.json', JSON.stringify({ channels: { hn: { status: 'draft' } } }));
+    write('notes.txt', 'a');
+    git('add', '-A'); git('commit', '-qm', 'start');
+    write('apps/demo/plan.json', JSON.stringify({ channels: { hn: { status: 'posted' } } }));
+    write('apps/demo/channels/hn/.report.json', '{}');
+    write('notes.txt', 'b'); git('add', 'notes.txt'); // someone else's staged work stays staged, not committed
+    process.env.GIT_AUTHOR_NAME = process.env.GIT_COMMITTER_NAME = 't';
+    process.env.GIT_AUTHOR_EMAIL = process.env.GIT_COMMITTER_EMAIL = 't@t';
+    assert.equal(await commitData(root), 'Plan: hn posted');
+    assert.equal(git('show', '--name-only', '--format=%s', 'HEAD').trim(), 'Plan: hn posted\n\napps/demo/plan.json');
+    assert.match(git('status', '--porcelain'), /^M  notes\.txt/m);
+    assert.equal(await commitData(root), null);
+  } finally {
+    for (const k of ['GIT_AUTHOR_NAME', 'GIT_COMMITTER_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL']) delete process.env[k];
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

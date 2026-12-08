@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createKitServer } from '../server/server.js';
 import * as kp from '../lib/keepass.js';
+import { startAutoCommit } from '../lib/autocommit.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(KIT, 'package.json'), 'utf8')).version;
@@ -55,6 +56,8 @@ export async function start(target) {
   const check = () => checkSubmitted().catch(() => {});
   setTimeout(check, 5000).unref();
   setInterval(check, 6 * 3600000).unref();
+  // In a git folder, the plan and channel files are committed 60 s after the last change (local only, never pushed).
+  startAutoCommit(root, { log: console.log });
   // The only place the token is printed. The IndieCrumb key is never printed.
   console.log(`Marketing dashboard for ${path.basename(root)}:\n  http://127.0.0.1:${port}\nFirst time in this browser, open this once:\n  http://127.0.0.1:${port}/?t=${token}\nKeep this running. Ctrl-C stops it.`);
   return server;
