@@ -328,3 +328,21 @@ test('findIcon: a body over 2 MB with no content-length is refused', async () =>
   const fetchImpl = async (u) => (u.endsWith('/') ? new Response('<html></html>', { headers: { 'content-type': 'text/html' } }) : big());
   assert.equal(await findIcon('https://example.com/', { fetchImpl, lookup: async () => [{ address: '93.184.216.34' }] }), null);
 });
+
+test('rules fit: one case per level, Reddit karma read from the saved account', async () => {
+  const { fit } = await import('../app/src/rules.js');
+  const img = [{ kind: 'image', name: 'a.png', size: { w: 10, h: 10 } }];
+  const base = { id: 'x', checked: new Date().toISOString().slice(0, 10), self_promo: 'allowed', links_allowed: 'body', cost: 'free', media: {} };
+  assert.equal(fit({ ...base, checked: null }).level, 'unknown');
+  assert.equal(fit(base, {}, img).level, 'ok');
+  const links = fit({ ...base, links_allowed: 'none' }, { channels: { x: { in: true, post: { body: 'see https://a.b' } } } }, img);
+  assert.equal(links.level, 'warn');
+  assert.match(links.reasons[0], /Remove the link/);
+  assert.equal(fit({ ...base, media: { images: false } }).level, 'warn', 'text only is a change');
+  assert.equal(fit({ ...base, self_promo: 'banned' }, {}, img).level, 'block');
+  assert.equal(fit({ ...base, cost: 'paid' }, {}, img).level, 'block');
+  const reddit = { ...base, account_needs: 'at least 100 karma' };
+  assert.equal(fit(reddit, {}, img).level, 'warn', 'karma not entered yet');
+  assert.equal(fit(reddit, {}, img, { karma: 20 }).level, 'block');
+  assert.equal(fit(reddit, {}, img, { karma: 500 }).level, 'ok');
+});

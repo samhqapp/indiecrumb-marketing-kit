@@ -64,13 +64,19 @@ export function useSavePlan(app) {
     onMutate: (plan) => qc.setQueryData(['plan', app], plan),
     onSettled: () => { qc.invalidateQueries({ queryKey: ['plan', app] }); qc.invalidateQueries({ queryKey: ['apps'] }); },
   });
-  return (id, fields) => {
+  // save.many({id: fields, ...}) writes several rows in one plan save (the presets).
+  const many = (patches) => {
     const plan = qc.getQueryData(['plan', app]) || { app, channels: {} };
-    const row = clean({ ...plan.channels[id], ...fields });
     const channels = { ...plan.channels };
-    // A row that is not ticked and holds no post data goes away.
-    if (!row.in && !row.url && !row.posted && !row.post) delete channels[id];
-    else channels[id] = row;
+    for (const [id, fields] of Object.entries(patches)) {
+      const row = clean({ ...plan.channels[id], ...fields });
+      // A row that is not ticked and holds no post data goes away.
+      if (!row.in && !row.url && !row.posted && !row.post) delete channels[id];
+      else channels[id] = row;
+    }
     m.mutate({ ...plan, channels });
   };
+  const save = (id, fields) => many({ [id]: fields });
+  save.many = many;
+  return save;
 }

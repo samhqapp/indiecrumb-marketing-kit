@@ -1,4 +1,5 @@
 // Turns a channel's rules (channels.json) into plain reminder lines, warnings, and asset fits.
+import { parseNeeds } from '../../lib/accounts.js';
 
 export const STATUSES = [
   { id: 'not-started', label: 'Not started', color: 'var(--gray)' },
@@ -110,4 +111,53 @@ export function assetFits(ch, assets) {
     const action = exact ? 'fits' : score(best) < 0.02 ? 'resize' : 'crop';
     return { target: `${t.w}x${t.h}`, asset: best, action };
   });
+}
+
+// The owner's priority tiers (channels.json "tier", optional). The kit's own channel list has none.
+export const TIERS = { P0: 'Must post', P1: 'High priority', P2: 'Worth posting', P3: 'Nice to have', P4: 'Low priority', P5: 'Later' };
+
+// Rules fit for one channel: does our app and post fit its rules?
+// level: 'ok' (fits), 'warn' (fits with changes), 'block' (cannot post as it stands), 'unknown' (rules not checked).
+// `account` is the saved "Your account" values for this channel ({karma, ageDays, emailVerified}), if any.
+export function fit(ch, plan = {}, assets = [], account = {}) {
+  if (!ch.checked) return { level: 'unknown', reasons: ['Rules not checked yet. Check them before posting.'] };
+  const block = [];
+  const warn = [];
+  const promo = String(ch.self_promo || '').toLowerCase();
+  if (/^(banned|no|none)$/.test(promo)) block.push('Self-promotion is banned here. Post only as a user, or pick another channel.');
+  else if (/megathread/.test(promo)) warn.push(`Post only in the megathread${ch.self_promo_note ? `: ${ch.self_promo_note}` : '.'}`);
+  else if (promo === 'limited') warn.push(ch.self_promo_note ? `Self-promo has conditions: ${ch.self_promo_note}` : 'Self-promo has conditions. Read them before posting.');
+  else if (promo === 'unknown') warn.push('Self-promo rules are not clear. Read them before posting.');
+  if (/^paid$/i.test(ch.cost || '')) block.push('Paid only. There is no free way to post here.');
+
+  const needs = parseNeeds(ch.account_needs);
+  if (needs.karma !== undefined) {
+    if (account.karma == null || account.karma === '') warn.push(`Needs ${needs.karma}+ karma. Enter your karma in Plan to check it.`);
+    else if (+account.karma < needs.karma) block.push(`Your account has ${account.karma} karma. It needs ${needs.karma}.`);
+  }
+  if (needs.ageDays !== undefined) {
+    if (account.ageDays == null || account.ageDays === '') warn.push(`Needs an account ${needs.ageDays}+ days old. Enter its age in Plan to check it.`);
+    else if (+account.ageDays < needs.ageDays) block.push(`Your account is ${account.ageDays} days old. It needs ${needs.ageDays}.`);
+  }
+  if (needs.emailVerified && account.emailVerified !== true) warn.push('Verify the email on your account.');
+  // Plain needs such as "GitHub account" are not a change to the post; they stay in the details' rules list.
+
+  const row = plan.channels?.[ch.id] || {};
+  const post = row.post || plan.channels?.[row.follows]?.post || {};
+  const links = ch.links_allowed;
+  if (links === false || links === 'none' || /^comments? only$/i.test(links || '')) {
+    warn.push(/https?:\/\//i.test(post.body || '') ? 'Remove the link from the post body. Put it in a comment.' : 'No links in the body. Put the link in a comment.');
+  }
+  if (ch.flair) warn.push(`Add the flair: ${ch.flair}`);
+  if (ch.media?.images === false) warn.push('Text only. Leave the images out.');
+  for (const f of assetFits(ch, assets)) {
+    if (f.action === 'none') warn.push('No image in the asset folder yet.');
+    else if (f.action !== 'fits') warn.push(`${f.action === 'crop' ? 'Crop' : 'Resize'} ${f.asset.name} to ${f.target}.`);
+  }
+  const age = daysSince(ch.checked);
+  if (age > 30) warn.push(`Rules checked ${age} days ago. Check them again.`);
+
+  if (block.length) return { level: 'block', reasons: [...block, ...warn] };
+  if (warn.length) return { level: 'warn', reasons: warn };
+  return { level: 'ok', reasons: ['Our app and post fit the rules as they stand.'] };
 }
