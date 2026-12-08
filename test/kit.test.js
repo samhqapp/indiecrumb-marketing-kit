@@ -198,8 +198,8 @@ test('accounts vault: 0600 file, no password in the list, several logins per cha
     assert.ok(!list.includes('s3cret-pass') && !list.includes('other-pass'), 'list never holds a password');
     const j = JSON.parse(list);
     assert.deepEqual(j.accounts.alternativeto, [
-      { id: first.id, label: 'Marketing', login_url: 'https://alternativeto.net/login', user: 'me@example.com', notes: 'marketing login', main: false, has_password: true },
-      { id: second.id, label: 'Team', login_url: null, user: 'team@example.com', notes: null, main: false, has_password: true },
+      { id: first.id, label: 'Marketing', login_url: 'https://alternativeto.net/login', user: 'me@example.com', notes: 'marketing login', main: false, has_password: true, passkey: false },
+      { id: second.id, label: 'Team', login_url: null, user: 'team@example.com', notes: null, main: false, has_password: true, passkey: false },
     ]);
     assert.ok(['x-twitter', 'linkedin', 'youtube', 'instagram', 'awesome-mac'].every((id) => j.main.includes(id)));
     assert.ok(!j.main.includes('r-macapps'), 'Reddit is main only when marked');
@@ -233,7 +233,7 @@ test('accounts vault: the old one-login-per-channel file reads as a list and upg
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ alternativeto: { user: 'old@example.com', password: 'old-pass' } }), { mode: 0o600 });
     const j = await (await k.req('/api/vault')).json();
-    assert.deepEqual(j.accounts.alternativeto, [{ id: 'a1', label: null, login_url: null, user: 'old@example.com', notes: null, main: false, has_password: true }]);
+    assert.deepEqual(j.accounts.alternativeto, [{ id: 'a1', label: null, login_url: null, user: 'old@example.com', notes: null, main: false, has_password: true, passkey: false }]);
     const w = { 'content-type': 'application/json', origin: k.base };
     await k.req('/api/vault/alternativeto/a1', { method: 'PUT', headers: w, body: JSON.stringify({ label: 'Old' }) });
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'accounts.json'), 'utf8')).alternativeto, [{ id: 'a1', label: 'Old', password: 'old-pass', user: 'old@example.com' }]);
@@ -373,5 +373,45 @@ test('match route: null before the agent runs, the file after, 404 for an unknow
     fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'match.json'), '{"channels":{"a":{"verdict":"great"}}}');
     assert.equal((await (await k.req('/api/match/demo')).json()).channels.a.verdict, 'great');
     assert.equal((await k.req('/api/match/nope')).status, 404);
+  } finally { k.done(); }
+});
+
+test('channel agent: launch writes the folder and prompt and opens one tab; copy opens none', async () => {
+  const tabs = [];
+  const k = await boot(undefined, { launcher: async (t) => { tabs.push(t); return 'orca'; } });
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","name":"Demo","channels":{"youtube":{"in":true,"status":"posted","url":"https://www.youtube.com/@demo"}}}');
+    const launch = (body) => k.req('/api/agent/launch', { method: 'POST', headers: { 'content-type': 'application/json', origin: k.base }, body: JSON.stringify(body) });
+    const r = await (await launch({ app: 'demo', channel: 'youtube' })).json();
+    assert.equal(r.opened, 'orca');
+    assert.equal(r.start, 'Read apps/demo/channels/youtube/PROMPT.md and do what it says.');
+    const prompt = fs.readFileSync(path.join(k.root, 'apps', 'demo', 'channels', 'youtube', 'PROMPT.md'), 'utf8');
+    assert.match(prompt, /Already posted\?[\s\S]*status `posted`, url https:\/\/www\.youtube\.com\/@demo/);
+    assert.match(prompt, /bin\/kit\.js" report demo youtube <status>/);
+    assert.match(prompt, /Never post or submit without the owner's explicit OK/);
+    assert.equal(fs.statSync(r.script).mode & 0o111, 0o111, 'start script is executable');
+    assert.deepEqual(tabs.map((t) => t.title), ['YouTube']);
+    assert.equal((await (await launch({ app: 'demo', channel: 'youtube', copy: true })).json()).opened, undefined);
+    assert.equal(tabs.length, 1, 'copy opens no tab');
+    assert.equal((await launch({ app: 'demo', channel: 'nope' })).status, 404);
+    assert.equal((await launch({ app: 'nope', channel: 'youtube' })).status, 404);
+  } finally { k.done(); }
+});
+
+test('plan PATCH: an agent reports status, url and next; bad status or url refused', async () => {
+  const k = await boot();
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","channels":{"youtube-shorts":{"in":true,"status":"not-started"}}}');
+    const patch = (ch, body, origin = k.base) => k.req(`/api/plan/demo/${ch}`, { method: 'PATCH', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify(body) });
+    assert.equal((await patch('youtube-shorts', { status: 'done' })).status, 400);
+    assert.equal((await patch('youtube-shorts', { url: 'javascript:alert(1)' })).status, 400);
+    assert.equal((await patch('youtube-shorts', { status: 'posted' }, 'https://evil.example')).status, 403);
+    const row = await (await patch('youtube-shorts', { status: 'posted', url: 'https://youtube.com/shorts/x', next: 'answer comments' })).json();
+    assert.deepEqual(row, { in: true, status: 'posted', url: 'https://youtube.com/shorts/x', next: 'answer comments', posted: new Date().toISOString().slice(0, 10) });
+    assert.deepEqual((await (await k.req('/api/plan/demo')).json()).channels['youtube-shorts'], row);
+    assert.equal((await patch('youtube-shorts', { next: '' })).status, 200);
+    assert.equal((await (await k.req('/api/plan/demo')).json()).channels['youtube-shorts'].next, undefined);
   } finally { k.done(); }
 });
