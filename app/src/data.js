@@ -15,6 +15,7 @@ export const local = {
   channels: () => getJSON('/api/channels'),
   assets: (app) => getJSON(`/api/assets/${app}`),
   plan: (app) => getJSON(`/api/plan/${app}`),
+  match: (app) => getJSON(`/api/match/${app}`),
   savePlan: (app, plan) => sendJSON('PUT', `/api/plan/${app}`, plan),
   checks: (app) => getJSON(`/api/check/${app}`),
   accounts: () => getJSON('/api/accounts'),
@@ -44,7 +45,9 @@ export const useApps = () => useQuery({ queryKey: ['apps'], queryFn: local.apps 
 export const useChannels = () => useQuery({ queryKey: ['channels'], queryFn: local.channels });
 export const useAssets = (app) => useQuery({ queryKey: ['assets', app], queryFn: () => local.assets(app) });
 export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app });
-export const useProjects = (on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });
+// The agent writes match.json while the dashboard is open, so re-read it every few seconds (a small local file).
+export const useMatch = (app) => useQuery({ queryKey: ['match', app], queryFn: () => local.match(app), enabled: !!app, refetchInterval: 4000 });
+export const useProjects =(on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });
 // Under ['plan', app] so every plan save re-runs the checks.
 export const useChecks = (app) => useQuery({ queryKey: ['plan', app, 'checks'], queryFn: () => local.checks(app), enabled: !!app });
 export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: local.accounts });
@@ -64,7 +67,7 @@ export function useSavePlan(app) {
     onMutate: (plan) => qc.setQueryData(['plan', app], plan),
     onSettled: () => { qc.invalidateQueries({ queryKey: ['plan', app] }); qc.invalidateQueries({ queryKey: ['apps'] }); },
   });
-  // save.many({id: fields, ...}) writes several rows in one plan save (the presets).
+  // save.many({id: fields, ...}) writes several rows in one plan save ("Pick for me").
   const many = (patches) => {
     const plan = qc.getQueryData(['plan', app]) || { app, channels: {} };
     const channels = { ...plan.channels };

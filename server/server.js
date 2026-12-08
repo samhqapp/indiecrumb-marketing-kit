@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { checkPost } from '../lib/check.js';
 import { accountReady, parseNeeds } from '../lib/accounts.js';
 import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
@@ -189,6 +190,9 @@ export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}
     }
   };
 }
+
+// The kit's own procedure, for folders whose AGENTS.md predates a section (the "Ask AI to match" prompt names it).
+const GUIDE = fileURLToPath(new URL('../template/AGENTS.md', import.meta.url));
 
 // `open <url>` on macOS opens the user's default browser.
 const openInBrowser = (url) => execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
@@ -483,7 +487,7 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
         return m ? serveFile(res, path.join(appsDir, m[1], 'assets'), m[2]) : send(res, 404, { error: 'not found' });
       }
       if (!p.startsWith('/api/')) return serveFile(res, dist, p === '/' ? 'index.html' : p.slice(1), path.join(dist, 'index.html'));
-      if (p === '/api/state') { const key = readKey(root); return send(res, 200, { folder: path.basename(root), key: keyHint(key) }); }
+      if (p === '/api/state') { const key = readKey(root); return send(res, 200, { folder: path.basename(root), key: keyHint(key), guide: GUIDE }); }
       if (p === '/api/key' && req.method === 'PUT') {
         const { key } = await readBody(req);
         const k = String(key || '').trim();
@@ -554,6 +558,8 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
         markReviewed(m[1], hash);
         return send(res, 200, { ok: true });
       }
+      // The AI match the user's coding agent wrote; null until it has run.
+      if ((m = p.match(/^\/api\/match\/([a-z0-9-]+)$/))) return appIds().includes(m[1]) ? send(res, 200, readJSON(path.join(appsDir, m[1], 'match.json'), null)) : send(res, 404, { error: 'unknown app' });
       m = p.match(/^\/api\/plan\/([a-z0-9-]+)$/);
       if (m && req.method === 'GET') return send(res, 200, readPlan(m[1]));
       if (m && req.method === 'PUT') {

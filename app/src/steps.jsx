@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAccounts, useAssets, useChannels, useChecks, useSavePlan, useTrack } from './data.js';
+import { useAccounts, useAssets, useChannels, useChecks, useKitState, useMatch, useSavePlan, useTrack } from './data.js';
 import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
 import { AccountBox, CropFactory, Issues, LoginBox, RulesRecheck } from './tools.jsx';
-import { DATED, STATUSES, TIERS, TYPES, assetFits, fit, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
+import { DATED, PICKS, STATUSES, TIERS, TYPES, VERDICTS, assetFits, fit, nextAction, pickCount, pickPatches, reminders, statusOf, typeRank, verdictOf, warnings } from './rules.js';
 
 const remember = (key, init) => { try { return localStorage.getItem(key) ?? init; } catch { return init; } };
 const store = (key, v) => { try { localStorage.setItem(key, v); } catch {} };
@@ -47,32 +47,50 @@ function FitIcon({ f, name }) {
   );
 }
 
-// Presets tick or untick many channels at once. Unticks touch only rows with no progress (not started, no post),
-// so a preset never throws away a sent listing or a written post.
-const untouched = (r) => !r || (!r.post && !r.url && !r.posted && (!r.status || r.status === 'not-started'));
-const PRESETS = [
-  { id: 'p0', label: 'Tick every Must post (P0)', tier: true, tick: (c) => c.tier === 'P0' },
-  { id: 'p01', label: 'Tick P0 and P1', tier: true, tick: (c) => c.tier === 'P0' || c.tier === 'P1' },
-  { id: 'dir', label: 'Tick every directory', tick: (c) => c.type === 'Directory' },
-  { id: 'green', label: 'Tick every channel that fits', tick: (c, f) => f.level === 'ok' },
-  { id: 'free', label: 'Untick paid-only channels', untick: (c) => /^paid$/i.test(c.cost || '') },
-  { id: 'blocked', label: 'Untick blocked channels', untick: (c, f) => f.level === 'block' },
-  { id: 'clear', label: 'Untick every channel not started', untick: () => true },
-];
-function presetPatches(p, channels, plan, fits) {
-  const out = {};
-  for (const c of channels) {
-    const r = plan.channels[c.id];
-    if (p.tick && !r?.in && p.tick(c, fits[c.id])) out[c.id] = { in: true, status: r?.status || 'not-started' };
-    if (p.untick && r?.in && untouched(r) && p.untick(c, fits[c.id])) out[c.id] = { in: false, focus: false };
-  }
-  return out;
+const CHEV = <svg className="chev" viewBox="0 0 10 16" aria-hidden><path d="M2.5 6L5 3.5 7.5 6M2.5 10L5 12.5 7.5 10" /></svg>;
+
+// The AI's word for the channel. Hover, focus, or tap shows why and what to change.
+function Verdict({ m, name }) {
+  const v = m && verdictOf(m.verdict);
+  if (!v) return <span className="verdict" />;
+  const changes = m.changes || [];
+  return (
+    <span className="fit verdict">
+      <button type="button" className="verdict-btn" aria-label={`AI match for ${name}: ${v.label}. ${m.why || ''} ${changes.join(' ')}`}>
+        <Dot color={v.color} />{v.label}
+      </button>
+      <span className="fit-pop" role="tooltip">
+        <b>AI match: {v.label}{m.score != null ? ` · ${m.score} of 100` : ''}</b>
+        {m.why && <p className="verdict-why">{m.why}</p>}
+        {changes.length > 0 && <ul>{changes.map((t) => <li key={t}>{t}</li>)}</ul>}
+      </span>
+    </span>
+  );
+}
+
+const askPrompt = (app, plan, guide) => `Match the marketing channels to my app ${plan.name || app} (app id ${app}${plan.site ? `, site ${plan.site}` : ''}). `
+  + `Follow the "Match channels to the app" section of AGENTS.md in this folder${guide ? ` (if it has none, read that section in ${guide})` : ''}. `
+  + `Write apps/${app}/match.json. Do not change plan.json.`;
+
+// Copies the prompt; the label swaps to "Prompt copied" in the same width, so nothing moves.
+function AskAI({ app, plan }) {
+  const { data: state } = useKitState();
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(askPrompt(app, plan, state?.guide)); setDone(true); setTimeout(() => setDone(false), 2000); } catch {}
+  };
+  return (
+    <button type="button" className="btn round-btn" onClick={copy} title="Copies a prompt for your coding agent (Claude Code, Codex, Cursor). The kit cannot run an AI itself. Paste it in your agent; the picks show up here when it is done.">
+      <span className="swap"><span data-on={!done || undefined}>Ask AI to match</span><span data-on={done || undefined}>Prompt copied</span></span>
+    </button>
+  );
 }
 
 const DETAIL_LINK = (href, label) => /^(https?:|mailto:)/.test(href || '') && <a className="btn" href={href} target="_blank" rel="noreferrer">{label}</a>;
 
-function ChannelDetails({ ch, row, f, track }) {
+function ChannelDetails({ ch, row, f, m, track }) {
   const link = track?.items?.[ch.id]?.link;
+  const v = m && verdictOf(m.verdict);
   return (
     <div className="ch-more">
       <div className="ch-more-head">
@@ -84,6 +102,12 @@ function ChannelDetails({ ch, row, f, track }) {
         {DETAIL_LINK(ch.submit_url, 'Submit page')}
       </div>
       <Lines items={f.reasons} />
+      {v && (
+        <>
+          <h4 className="ch-more-title">AI match: {v.label}</h4>
+          <Lines items={[m.why, ...(m.changes || [])].filter(Boolean)} />
+        </>
+      )}
       <h4 className="ch-more-title">Rules</h4>
       <Lines items={reminders(ch)} />
       {row.in && link && <div className="ch-more-row"><span className="acct-label">Tracked link</span><CopyLink link={link} /></div>}
@@ -112,17 +136,19 @@ export function ChannelsStep({ app, plan }) {
   const [open, setOpen] = useState(null);
   const counts = useMemo(() => Object.fromEntries(TYPES.map((t) => [t, channels.filter((c) => c.type === t).length])), [channels]);
   const fits = useMemo(() => Object.fromEntries(channels.map((c) => [c.id, fit(c, plan, ownAssets(assets, c.id), accounts[c.id]?.account)])), [channels, plan, assets, accounts]);
+  const { data: match } = useMatch(app);
+  const mOf = (id) => match?.channels?.[id];
+  const [vf, setVf] = useState(() => remember('verdict-view', 'any'));
   const inView = (c) => type === 'All' || (type === 'Ticked' ? plan.channels[c.id]?.in : c.type === type);
-  const shown = channels.filter((c) => inView(c) && (!q || `${c.name} ${c.url}`.toLowerCase().includes(q.toLowerCase())));
+  const shown = channels.filter((c) => inView(c) && (!match || vf === 'any' || mOf(c.id)?.verdict === vf) && (!q ||`${c.name} ${c.url}`.toLowerCase().includes(q.toLowerCase())));
   const types = [...new Set(channels.map((c) => c.type))].sort((a, b) => typeRank(a) - typeRank(b));
   const pick = (t) => { setType(t); store('channel-view', t); };
   const more = TYPES.slice(TAB_TYPES).filter((t) => counts[t]).map((t) => ({ id: t, label: t, note: counts[t] }));
-  const hasTier = channels.some((c) => c.tier);
-  const presets = PRESETS.filter((p) => hasTier || !p.tier).map((p) => {
-    const n = Object.keys(presetPatches(p, channels, plan, fits)).length;
-    return { id: p.id, label: p.label, note: n ? `${p.tick ? '+' : '−'}${n}` : '0' };
-  });
-  const runPreset = (id) => { const patches = presetPatches(PRESETS.find((p) => p.id === id), channels, plan, fits); if (Object.keys(patches).length) save.many(patches); };
+  const pickVf = (v) => { setVf(v); store('verdict-view', v); };
+  const picks = PICKS.map((p) => ({ id: p.id, label: p.label, desc: p.desc, note: match || p.clear ? pickCount(pickPatches(p.id, channels, plan, match)) : '', disabled: !match && !p.clear }));
+  const runPick = (id) => { const patches = pickPatches(id, channels, plan, match); if (Object.keys(patches).length) save.many(patches); };
+  const vfOpts = [{ id: 'any', label: 'Every AI match' }, ...VERDICTS.map((v) => ({ id: v.id, label: v.label, color: v.color, note: channels.filter((c) => mOf(c.id)?.verdict === v.id).length }))];
+  const byScore = (a, b) => (mOf(b.id)?.score ?? -1) - (mOf(a.id)?.score ?? -1);
 
   return (
     <>
@@ -138,12 +164,20 @@ export function ChannelsStep({ app, plan }) {
           <Menu label={more.some((o) => o.id === type) ? `More channel types, showing ${type}` : 'More channel types'} button={<span aria-hidden>…</span>} buttonClass="seg-item seg-more"
             on={more.some((o) => o.id === type)} value={type} options={more} onChange={pick} />
         </div>
-        <Menu label="Presets: tick or untick many channels" buttonClass="btn presets-btn" value={null} options={presets} onChange={runPreset}
-          button={<>Presets<svg className="chev" viewBox="0 0 10 16" aria-hidden><path d="M2.5 6L5 3.5 7.5 6M2.5 10L5 12.5 7.5 10" /></svg></>} />
+        <span className="menu-wrap" title={match ? undefined : 'Ask AI to match first'}>
+          <Menu label="Pick for me: tick the places the AI matched to your app" buttonClass="btn round-btn" value={null} options={picks.map((p) => p.disabled ? { ...p, desc: 'Ask AI to match first' } : p)} onChange={runPick}
+            button={<>Pick for me{CHEV}</>} />
+        </span>
+        <AskAI app={app} plan={plan} />
+        <span className="menu-wrap" title={match ? 'Show only one AI verdict' : 'Ask AI to match first'}>
+          <Menu label="Filter by AI match" buttonClass="btn round-btn" value={match ? vf : 'any'} options={vfOpts} onChange={pickVf} disabled={!match}
+            button={<>{match && vf !== 'any' ? <><Dot color={verdictOf(vf).color} />{verdictOf(vf).label}</> : 'Every AI match'}{CHEV}</>} />
+        </span>
         <input className="field search" type="search" placeholder="Search channels" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {types.map((t) => {
         const list = shown.filter((c) => c.type === t);
+        if (match) list.sort(byScore); // best match first inside each type
         if (!list.length) return null;
         const ticked = list.filter((c) => plan.channels[c.id]?.in).length;
         return (
@@ -165,13 +199,13 @@ export function ChannelsStep({ app, plan }) {
                         <span className="ch-name">{c.name}</span>
                         <span className="ch-sub">{hostOf(c.url)}{c.tier && <> · {c.tier} {TIERS[c.tier] || ''}</>}</span>
                       </div>
-                      <FitIcon f={fits[c.id]} name={c.name} />
+                      <span className="ch-match"><FitIcon f={fits[c.id]} name={c.name} /><Verdict m={mOf(c.id)} name={c.name} /></span>
                       <span className="ch-type">{c.cost || ''}</span>
                       <span className="ch-num">{c.members ? `${Intl.NumberFormat('en', { notation: 'compact' }).format(c.members)} members` : ''}</span>
                       <Star on={!!r.focus} disabled={!r.in} onChange={(v) => save(c.id, { focus: v, follows: undefined })} />
                       <span className="disclose" aria-hidden><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" /></svg></span>
                     </div>
-                    {isOpen && <ChannelDetails ch={c} row={r} f={fits[c.id]} track={track} />}
+                    {isOpen && <ChannelDetails ch={c} row={r} f={fits[c.id]} m={mOf(c.id)} track={track} />}
                   </div>
                 );
               })}

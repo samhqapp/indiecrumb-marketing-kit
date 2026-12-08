@@ -93,7 +93,7 @@ export function Star({ on, onChange, disabled }) {
 // Small pop-up menu. Rows with a dot: the picked row's dot turns into the check mark.
 // With `button` the trigger is that content in `buttonClass` (such as the tab strip's "…" segment), and no row is
 // checked unless `value` is one of the options. An option's `note` (a count) sits at the right of its row.
-export function Menu({ value, options, onChange, label, button, buttonClass, on }) {
+export function Menu({ value, options, onChange, label, button, buttonClass, on, disabled }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -107,7 +107,7 @@ export function Menu({ value, options, onChange, label, button, buttonClass, on 
   const cur = options.find((o) => o.id === value) || (button ? {} : options[0]);
   return (
     <div className="menu" ref={ref}>
-      <button type="button" className={button ? buttonClass : 'menu-btn'} data-on={on || undefined} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={button ? buttonClass : 'menu-btn'} data-on={on || undefined} aria-label={label} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>
         {button || (
           <>
             {cur.color && <Dot color={cur.color} hollow={cur.hollow} />}
@@ -119,11 +119,11 @@ export function Menu({ value, options, onChange, label, button, buttonClass, on 
       {open && (
         <div className="menu-pop" role="menu">
           {options.map((o) => (
-            <button type="button" role="menuitemradio" aria-checked={o.id === cur.id} key={o.id} className="menu-row" onClick={() => { onChange(o.id); setOpen(false); }}>
+            <button type="button" role="menuitemradio" aria-checked={o.id === cur.id} key={o.id} className="menu-row" data-desc={o.desc ? true : undefined} disabled={o.disabled} onClick={() => { onChange(o.id); setOpen(false); }}>
               <span className="menu-icon">
                 {o.id === cur.id ? <svg viewBox="0 0 16 16" className="tick" aria-hidden><path d="M3.5 8.5l3 3 6-6.5" /></svg> : o.color ? <Dot color={o.color} hollow={o.hollow} /> : null}
               </span>
-              {o.label}
+              {o.desc ? <span className="menu-text">{o.label}<span className="menu-desc">{o.desc}</span></span> : o.label}
               {o.note != null && <span className="menu-note">{o.note}</span>}
             </button>
           ))}

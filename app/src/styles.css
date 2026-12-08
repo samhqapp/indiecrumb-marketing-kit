@@ -211,6 +211,14 @@ textarea.field { height: auto; padding: 6px 8px; resize: vertical; line-height: 
 .menu-note { margin-left: auto; padding-left: 16px; color: var(--text2); font-variant-numeric: tabular-nums; }
 .menu-row:hover .menu-note { color: rgba(255, 255, 255, 0.8); }
 .menu-icon { width: 16px; display: grid; place-items: center; }
+.menu-row[data-desc] { height: auto; padding-top: 6px; padding-bottom: 6px; align-items: flex-start; }
+.menu-row[data-desc] .menu-icon { height: 18px; }
+.menu-text { display: flex; flex-direction: column; gap: 1px; font-weight: 500; }
+.menu-desc { font-size: 12px; font-weight: 400; color: var(--text2); }
+.menu-row:hover .menu-desc { color: rgba(255, 255, 255, 0.85); }
+.menu-row:disabled { opacity: 0.45; cursor: default; }
+.menu-row:disabled:hover { background: none; color: inherit; }
+.menu-row:disabled:hover .menu-desc, .menu-row:disabled:hover .menu-note { color: var(--text2); }
 .tick { width: 14px; height: 14px; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* plan cards */
@@ -440,7 +448,7 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
 }
 
 /* channels: whole row opens its details; rules-fit icon with its reasons on hover, focus, or tap */
-.ch-row { grid-template-columns: 18px minmax(0, 1fr) 22px 92px 120px 24px 16px; cursor: pointer; border-radius: 8px; }
+.ch-row { grid-template-columns: 18px minmax(0, 1fr) 110px 92px 120px 24px 16px; cursor: pointer; border-radius: 8px; }
 .ch-row:focus-visible { background: var(--fill); }
 .ch-row .disclose { width: 16px; height: 16px; color: var(--text3); }
 .ch-row[aria-expanded="true"] .disclose svg { transform: rotate(90deg); }
@@ -475,5 +483,18 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
 .fit-pop ul { margin: 0; padding: 0 0 0 14px; }
 .fit-pop li + li { margin-top: 3px; }
 .seg-count { font-size: 11px; color: var(--text2); font-variant-numeric: tabular-nums; }
-.presets-btn { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 14px; border-radius: 999px; }
+.round-btn { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 14px; border-radius: 999px; }
+.round-btn:not(:has(.chev)) { padding-right: 14px; }
+.filters .menu-pop { min-width: 300px; }
+.menu-wrap { display: inline-flex; flex: none; }
+.swap { display: inline-grid; }
+.swap > span { grid-area: 1 / 1; visibility: hidden; text-align: center; }
+.swap > span[data-on] { visibility: visible; }
+/* AI verdict beside the rules-fit icon: a dot and a plain word; hover shows why and what to change */
+.ch-match { display: flex; align-items: center; gap: 4px; }
+.verdict { width: 84px; justify-items: start; }
+.verdict-btn { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--text2); font-size: 12px; white-space: nowrap; cursor: help; transition: background-color 0.15s; }
+.verdict-btn:hover, .verdict-btn:focus-visible { background: var(--fill); }
+.verdict .fit-pop { left: -10px; right: auto; }
+.verdict-why { margin: 0 0 6px; }
 .filters > .menu { flex: none; }
