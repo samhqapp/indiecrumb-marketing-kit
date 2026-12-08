@@ -1,9 +1,9 @@
-// Kit tools: post checks, "Your account", rules recheck, crop factory, gallery with preview.
+// Kit tools: post checks, "Your account", logins, rules recheck, crop factory, gallery with preview.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { local, useAccounts, useAssets, useChannels, useCropPlans, useRecheckList } from './data.js';
+import { local, useAccounts, useAssets, useChannels, useCropPlans, useRecheckList, useVault } from './data.js';
 import { Check, Dot, Field, Section, kb } from './ui.jsx';
 
 // ---------- Post checker ----------
@@ -62,6 +62,91 @@ export function AccountBox({ ch }) {
         <span className="status acct-state"><Dot color={a.ready ? 'var(--green)' : 'var(--red)'} />{a.ready ? 'Ready to post' : 'Not ready'}</span>
       </div>
       {!a.ready && a.missing?.length > 0 && <ul className="acct-missing">{a.missing.map((m) => <li key={m}>{m}</li>)}</ul>}
+      {err && <div className="acct-missing err">{err}</div>}
+    </div>
+  );
+}
+
+// ---------- Logins: .indiecrumb/accounts.json, several per channel ----------
+// The password never comes back in a list; Reveal asks for that one login's password and hides it again after 20 s.
+function PasswordField({ ch, login, save }) {
+  const [v, setV] = useState('');
+  const [shown, setShown] = useState(false);
+  useEffect(() => { if (!shown) return; const t = setTimeout(() => { setShown(false); setV(''); }, 20000); return () => clearTimeout(t); }, [shown]);
+  const reveal = async () => {
+    if (shown) { setShown(false); setV(''); return; }
+    try { const r = await local.revealLogin(ch.id, login.id); setV(r.password); setShown(true); } catch {}
+  };
+  const commit = () => { if (v && !shown) { save({ password: v }); setV(''); } };
+  return (
+    <span className="pw">
+      <input className="field" type={shown ? 'text' : 'password'} autoComplete="new-password" spellCheck={false} aria-label="Password"
+        placeholder={login.has_password ? '••••••••••' : 'Password'} value={v} readOnly={shown}
+        onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      {login.has_password && <button type="button" className="btn" onClick={reveal}>{shown ? 'Hide' : 'Reveal'}</button>}
+    </span>
+  );
+}
+
+function LoginRow({ ch, login, mainChannel, onErr }) {
+  const qc = useQueryClient();
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 3000); return () => clearTimeout(t); }, [sure]);
+  const refresh = () => qc.invalidateQueries({ queryKey: ['vault'] });
+  const save = async (fields) => { onErr(''); try { await local.saveLogin(ch.id, login.id, fields); } catch (x) { onErr(x.message); } refresh(); };
+  const del = async () => { if (!sure) return setSure(true); onErr(''); try { await local.deleteLogin(ch.id, login.id); } catch (x) { onErr(x.message); } refresh(); };
+  const open = () => local.openLogin(ch.id, login.id).catch((x) => onErr(x.message));
+  return (
+    <div className="login">
+      <div className="login-head">
+        <Field className="field login-label" aria-label="Login name" value={login.label} placeholder="Login name" onSave={(v) => save({ label: v })} />
+        {!mainChannel && (
+          <label className="acct-f"><Check on={login.main} label="Main account" onChange={(v) => save({ main: v })} /><span className="muted">Main account</span></label>
+        )}
+        <span className="grow" />
+        {login.main && <button type="button" className="btn primary" onClick={open}>Open in your browser</button>}
+        <button type="button" className={sure ? 'btn danger' : 'btn'} onClick={del}>{sure ? 'Delete this login' : 'Delete'}</button>
+      </div>
+      <div className="login-grid">
+        <label><span>Login URL</span><Field value={login.login_url} placeholder={ch.url || 'https://'} onSave={(v) => save({ login_url: v })} /></label>
+        <label><span>Username</span><Field value={login.user} placeholder="Email or username" autoComplete="off" onSave={(v) => save({ user: v })} /></label>
+        <label><span>Password</span>{login.main ? <span className="muted pw-none">Never saved for a main account</span> : <PasswordField ch={ch} login={login} save={save} />}</label>
+        <label><span>Notes</span><Field value={login.notes} placeholder="2FA, recovery hints" onSave={(v) => save({ notes: v })} /></label>
+      </div>
+    </div>
+  );
+}
+
+export function LoginBox({ ch }) {
+  const { data } = useVault();
+  const qc = useQueryClient();
+  const [err, setErr] = useState('');
+  if (!data) return null;
+  const logins = data.accounts?.[ch.id] || [];
+  const mainChannel = data.main?.includes(ch.id);
+  const add = async () => {
+    setErr('');
+    try { await local.addLogin(ch.id, { label: logins.length ? `Login ${logins.length + 1}` : undefined }); } catch (x) { setErr(x.message); }
+    qc.invalidateQueries({ queryKey: ['vault'] });
+  };
+  const openChannel = () => local.openLogin(ch.id).catch((x) => setErr(x.message));
+  return (
+    <div className="logins">
+      <div className="logins-head">
+        <span className="acct-label">{logins.length > 1 ? 'Logins' : 'Login'}</span>
+        <span className="muted">{logins.length ? 'Saved on this Mac only, in .indiecrumb/accounts.json' : mainChannel ? '' : 'None saved yet'}</span>
+        <span className="grow" />
+        <button type="button" className="btn" onClick={add}>Add login</button>
+      </div>
+      {mainChannel && (
+        <div className="login-main">
+          <Dot color="var(--blue)" />
+          <span><b>Main account.</b> <span className="muted">The agent never logs in here. It opens in your own browser and you act.</span></span>
+          <span className="grow" />
+          {!logins.length && <button type="button" className="btn primary" onClick={openChannel}>Open in your browser</button>}
+        </div>
+      )}
+      {logins.map((l) => <LoginRow key={l.id} ch={ch} login={mainChannel ? { ...l, main: true } : l} mainChannel={mainChannel} onErr={setErr} />)}
       {err && <div className="acct-missing err">{err}</div>}
     </div>
   );

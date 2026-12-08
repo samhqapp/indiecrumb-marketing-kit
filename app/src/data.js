@@ -23,11 +23,17 @@ export const local = {
   recheck: (id) => sendJSON('POST', `/api/recheck/${id}`, {}),
   reviewed: (id, hash) => sendJSON('POST', `/api/recheck/${id}/reviewed`, { hash }),
   cropPlans: (app) => getJSON(`/api/crops/${app}`),
+  track: (app) => getJSON(`/api/track/${app}`),
+  vault: () => getJSON('/api/vault'),
+  addLogin: (ch, a) => sendJSON('POST', `/api/vault/${ch}`, a),
+  saveLogin: (ch, id, a) => sendJSON('PUT', `/api/vault/${ch}/${id}`, a),
+  deleteLogin: (ch, id) => sendJSON('DELETE', `/api/vault/${ch}/${id}`, {}),
+  revealLogin: (ch, id) => sendJSON('POST', `/api/vault/${ch}/${id}/reveal`, {}),
+  openLogin: (ch, id) => sendJSON('POST', id ? `/api/vault/${ch}/${id}/open` : `/api/vault/${ch}/open`, {}),
   makeCrops: (app, body) => sendJSON('POST', `/api/crops/${app}`, body),
 };
 
 export const hosted = {
-  today: (app) => getJSON(`/api/hosted/today/${app}`),
   projects: () => getJSON('/api/projects'),
   pick: (app, project) => sendJSON('PUT', '/api/projects', { app, project }),
   addApp: (project, app) => sendJSON('POST', '/api/apps', { project, app }),
@@ -38,12 +44,14 @@ export const useApps = () => useQuery({ queryKey: ['apps'], queryFn: local.apps 
 export const useChannels = () => useQuery({ queryKey: ['channels'], queryFn: local.channels });
 export const useAssets = (app) => useQuery({ queryKey: ['assets', app], queryFn: () => local.assets(app) });
 export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app });
-export const useHostedToday = (app) => useQuery({ queryKey: ['hosted-today', app], queryFn: () => hosted.today(app), enabled: !!app, staleTime: 60000 });
 export const useProjects = (on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });
 // Under ['plan', app] so every plan save re-runs the checks.
 export const useChecks = (app) => useQuery({ queryKey: ['plan', app, 'checks'], queryFn: () => local.checks(app), enabled: !!app });
 export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: local.accounts });
 export const useRecheckList = () => useQuery({ queryKey: ['recheck'], queryFn: local.recheckList });
+// Under ['plan', app] so a status or link change re-reads the tracked rows.
+export const useTrack = (app) => useQuery({ queryKey: ['plan', app, 'track'], queryFn: () => local.track(app), enabled: !!app });
+export const useVault = () => useQuery({ queryKey: ['vault'], queryFn: local.vault });
 export const useCropPlans = (app) => useQuery({ queryKey: ['plan', app, 'crops'], queryFn: () => local.cropPlans(app) });
 
 // Drop empty fields so plan.json stays small; url and posted keep an explicit null.

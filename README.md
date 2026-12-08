@@ -41,6 +41,10 @@ posts/                  long drafts
 IndieCrumb > Account > API keys, paste it into the dashboard's setup card, then pick the IndieCrumb app
 for each app in this folder. The key reads only the apps your IndieCrumb account can open.
 
+The hosted IndieCrumb dashboard is the superset: every local feature is also there, as a remote control of
+this kit. Online-only features (summaries, counts across channels, scores, the inbox) never appear in the
+local dashboard.
+
 ## Develop
 
 ```sh

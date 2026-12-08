@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAssets, useChannels, useChecks, useHostedToday, useSavePlan } from './data.js';
-import { Check, Dot, Field, Menu, Scroll, Section, Star } from './ui.jsx';
-import { AccountBox, CropFactory, Issues, RulesRecheck } from './tools.jsx';
+import { useAssets, useChannels, useChecks, useSavePlan, useTrack } from './data.js';
+import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
+import { AccountBox, CropFactory, Issues, LoginBox, RulesRecheck } from './tools.jsx';
 import { DATED, STATUSES, TYPES, assetFits, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
 
 const remember = (key, init) => { try { return localStorage.getItem(key) ?? init; } catch { return init; } };
@@ -23,6 +23,7 @@ const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } ca
 
 
 // ---------- Step 1: pick channels ----------
+const TAB_TYPES = 3;
 export function ChannelsStep({ app, plan }) {
   const { channels } = useJoined(plan);
   const save = useSavePlan(app);
@@ -32,20 +33,21 @@ export function ChannelsStep({ app, plan }) {
   const shown = channels.filter((c) => (type === 'All' || c.type === type) && (!q || `${c.name} ${c.url}`.toLowerCase().includes(q.toLowerCase())));
   const types = [...new Set(channels.map((c) => c.type))].sort((a, b) => typeRank(a) - typeRank(b));
   const pick = (t) => { setType(t); store('type-filter', t); };
+  const more = TYPES.slice(TAB_TYPES).filter((t) => counts[t]).map((t) => ({ id: t, label: t, note: counts[t] }));
 
   return (
     <>
       <div className="filters">
-        {/* shortcut: sideways scroll until the owner picks the tab overflow look on the options page */}
-        <Scroll axis="x" className="seg-scroll">
-          <div className="seg small" role="tablist" aria-label="Channel type">
-            {['All', ...TYPES].map((t) => (
-              <button type="button" key={t} role="tab" aria-selected={type === t} className="seg-item" data-on={type === t || undefined} disabled={t !== 'All' && !counts[t]} onClick={() => pick(t)}>
-                <span className="seg-text" data-label={t}>{t}</span>
-              </button>
-            ))}
-          </div>
-        </Scroll>
+        {/* The first types as tabs; the rest sit behind the "…" segment, joined to the strip as its last tab. */}
+        <div className="seg small" role="tablist" aria-label="Channel type">
+          {['All', ...TYPES.slice(0, TAB_TYPES)].map((t) => (
+            <button type="button" key={t} role="tab" aria-selected={type === t} className="seg-item" data-on={type === t || undefined} disabled={t !== 'All' && !counts[t]} onClick={() => pick(t)}>
+              <span className="seg-text" data-label={t}>{t}</span>
+            </button>
+          ))}
+          <Menu label={more.some((o) => o.id === type) ? `More channel types, showing ${type}` : 'More channel types'} button={<span aria-hidden>…</span>} buttonClass="seg-item seg-more"
+            on={more.some((o) => o.id === type)} value={type} options={more} onChange={pick} />
+        </div>
         <input className="field search" type="search" placeholder="Search channels" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {types.map((t) => {
@@ -130,6 +132,7 @@ export function PlanStep({ app, plan }) {
             </div>
             <Issues items={checks[id]} />
             <AccountBox ch={ch} />
+            <LoginBox ch={ch} />
             <Lines items={[...reminders(ch), ...assetFits(ch, ownAssets(assets, id)).map(fitText)]} />
           </div>
         ))}
@@ -154,6 +157,7 @@ export function PlanStep({ app, plan }) {
               </div>
               <Issues items={checks[id]} />
               <AccountBox ch={ch} />
+              <LoginBox ch={ch} />
               <Lines items={[...reminders(ch), ...assetFits(ch, ownAssets(assets, id)).map(fitText)]} />
             </div>
           );
@@ -163,72 +167,93 @@ export function PlanStep({ app, plan }) {
   );
 }
 
-// ---------- Hosted counts (IndieCrumb) ----------
+// ---------- Step 3: track ----------
 const COUNT_TEXT = {
   'no-key': 'Add your IndieCrumb key to see visits and buys per channel.',
   'key-refused': 'IndieCrumb did not accept this key. Make a new key and add it again.',
   'no-project': 'Pick which IndieCrumb app this app reads.',
   down: 'IndieCrumb did not answer. Counts come back when it does.',
 };
+const money = (n) => `$${(+n || 0).toFixed(2)}`;
+const shortLink = (u) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/\?/, '/?');
 
-function Counts({ app }) {
-  const { data } = useHostedToday(app);
-  const refs = data?.refs || [];
+function CopyLink({ link }) {
+  const [done, setDone] = useState(false);
+  if (!link) return <span className="muted" title='Add "site" to plan.json to get tracked links'>No site in plan.json</span>;
+  const copy = () => navigator.clipboard.writeText(link).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); });
   return (
-    <Section title="Visits and buys" note="From IndieCrumb, last 30 days">
-      <div className="group">
-        {!data && <div className="line muted">Loading...</div>}
-        {data && !data.ready && (
-          <div className="row counts-off">
-            <span className="muted">{COUNT_TEXT[data.reason] || COUNT_TEXT.down}</span>
-            {data.reason === 'no-key' && <Link to="/setup" className="btn">Add key</Link>}
-            {data.reason === 'no-project' && <Link to="/setup" className="btn">Pick app</Link>}
-          </div>
-        )}
-        {data?.ready && !refs.length &&<div className="line muted">No visits yet. Add ?ref=&lt;channel id&gt; to the links you post.</div>}
-        {refs.map((r) => (
-          <div className="row ref-row" key={r.ref}><span className="ch-name">{r.ref}</span><span>{r.visitors} visits</span><span>{r.buys} buys</span><span>{r.paid} paid</span></div>
-        ))}
-      </div>
-    </Section>
+    <span className="link-cell">
+      <code className="link-text" title={link}>{shortLink(link)}</code>
+      <button type="button" className="btn icon-btn" aria-label={done ? 'Copied' : 'Copy the tracked link'} title={done ? 'Copied' : 'Copy'} onClick={copy}>
+        {done
+          ? <svg viewBox="0 0 16 16" aria-hidden><path d="M3.5 8.5l3 3 6-6.5" /></svg>
+          : <svg viewBox="0 0 16 16" aria-hidden><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" /><path d="M10.5 3.6V3.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3.5V9A1.5 1.5 0 0 0 4 10.5h.1" /></svg>}
+      </button>
+    </span>
   );
 }
 
-// ---------- Step 3: track ----------
 export function TrackStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
+  const { data: track } = useTrack(app);
   const save = useSavePlan(app);
+  const [open, setOpen] = useState(null);
   // Rule-age warnings live in "Rules to recheck" below, with a button.
   const attention = rows.flatMap(({ ch, row }) => row.status === 'skipped' ? [] : warnings(ch, row).filter((w) => !w.startsWith('Rules ')).map((w) => `${ch.name}: ${w}`));
   const statusOpts = STATUSES.map((s) => ({ id: s.id, label: s.label, color: s.color, hollow: s.hollow }));
+  const counted = track?.counts === 'ready';
+  const num = (v, fmt = String) => (counted ? fmt(v || 0) : <span title={COUNT_TEXT[track?.counts] || COUNT_TEXT.down}>N/A</span>);
 
   return (
     <>
-      <Counts app={app} />
       {attention.length > 0 && (
         <Section title="Needs attention" tone="amber">
           <div className="group tinted">{attention.map((t) => <div className="line" key={t}>{t}</div>)}</div>
         </Section>
       )}
       <RulesRecheck rows={rows} />
-      <Section title="Channels" note={`${rows.length} ticked`}>
+      <Section title="Channels" note={counted ? 'Visits and buys from IndieCrumb, last 30 days. Click a row for its listing link and dates.' : 'Click a row for its listing link and dates.'}>
         {!rows.length && <div className="group"><div className="line muted">Tick channels in step 1 first.</div></div>}
         {rows.length > 0 && (
           <div className="group track">
+            {track && !counted && (
+              <div className="row counts-off">
+                <span className="muted">{COUNT_TEXT[track.counts] || COUNT_TEXT.down}</span>
+                {track.counts === 'no-key' && <Link to="/setup" className="btn">Add key</Link>}
+                {track.counts === 'no-project' && <Link to="/setup" className="btn">Pick app</Link>}
+              </div>
+            )}
             <div className="row track-row head" aria-hidden>
-              <span>Channel</span><span>Status</span><span>Post link</span><span>Posted on</span><span>Next</span><span>Due</span>
+              <span>Channel</span><span>Status</span><span>Tracked link</span><span className="num">Visits</span><span className="num">Buys</span><span className="num">Paid</span><span />
             </div>
             {rows.map(({ id, ch, row }) => {
               const f = byId[row.follows]?.name || (row.focus ? null : focus[0]?.ch.name);
+              const t = track?.items?.[id] || {};
+              const isOpen = open === id;
+              const toggle = () => setOpen(isOpen ? null : id);
               return (
-                <div className="row track-row" key={id}>
-                  <span className="ch-name">{ch.name}</span>
-                  <Menu label={`Status for ${ch.name}`} value={row.status || 'not-started'} options={statusOpts}
-                    onChange={(v) => save(id, { status: v, posted: DATED.has(v) && !(row.posted || row.date) ? new Date().toISOString().slice(0, 10) : row.posted || row.date, date: undefined, url: v === 'posted' ? row.url ?? null : row.url })} />
-                  <Field value={row.url} placeholder="https://" onSave={(v) => save(id, { url: v || null })} />
-                  <label className="date-cell"><span className="m-label">Posted on</span><input className="field date" type="date" value={row.posted || row.date || ''} onChange={(e) => save(id, { posted: e.target.value || null })} /></label>
-                  <Field value={row.next} placeholder={nextAction({ ...row, next: '' }, ch, f)} onSave={(v) => save(id, { next: v })} />
-                  <label className="date-cell"><span className="m-label">Due</span><input className="field date" type="date" value={row.due || ''} onChange={(e) => save(id, { due: e.target.value || undefined })} /></label>
+                <div className="track-item" key={id} data-open={isOpen || undefined}>
+                  {/* A click on the row's empty space opens it; the controls inside keep their own clicks. */}
+                  <div className="row track-row" onClick={(e) => { if (e.target === e.currentTarget || e.target.classList.contains('ch-name')) toggle(); }}>
+                    <span className="ch-name">{ch.name}</span>
+                    <Menu label={`Status for ${ch.name}`} value={row.status || 'not-started'} options={statusOpts}
+                      onChange={(v) => save(id, { status: v, posted: DATED.has(v) && !(row.posted || row.date) ? new Date().toISOString().slice(0, 10) : row.posted || row.date, date: undefined, url: v === 'posted' ? row.url ?? null : row.url })} />
+                    <CopyLink link={t.link} />
+                    <span className="num" data-label="Visits" data-zero={counted && !t.visits || undefined}>{num(t.visits)}</span>
+                    <span className="num" data-label="Buys" data-zero={counted && !t.buys || undefined}>{num(t.buys)}</span>
+                    <span className="num" data-label="Paid" data-zero={counted && !t.paid || undefined}>{num(t.paid, money)}</span>
+                    <button type="button" className="disclose" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} details for ${ch.name}`} onClick={toggle}>
+                      <svg viewBox="0 0 16 16" aria-hidden><path d="M6 3.5L10.5 8 6 12.5" /></svg>
+                    </button>
+                  </div>
+                  {isOpen && (
+                    <div className="track-more">
+                      <label><span>{row.status === 'posted' ? 'Post link' : 'Listing link'}</span><Field value={row.url} placeholder="https://" onSave={(v) => save(id, { url: v || null })} /></label>
+                      <label><span>{row.status === 'posted' ? 'Posted on' : 'Date'}</span><input className="field date" type="date" value={row.posted || row.date || ''} onChange={(e) => save(id, { posted: e.target.value || null, date: undefined })} /></label>
+                      <label><span>Next</span><Field value={row.next} placeholder={nextAction({ ...row, next: '' }, ch, f)} onSave={(v) => save(id, { next: v })} /></label>
+                      <label><span>Due</span><input className="field date" type="date" value={row.due || ''} onChange={(e) => save(id, { due: e.target.value || undefined })} /></label>
+                    </div>
+                  )}
                 </div>
               );
             })}
