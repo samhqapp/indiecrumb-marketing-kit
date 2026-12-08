@@ -195,6 +195,80 @@ export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}
   };
 }
 
+// ---------- Listing check: does a submitted listing page show now? ----------
+// One plain GET (no cookies), at most 3 redirects on the same site, public https only, 10 s, 2 MB.
+// Returns { status, url, text }; an off-site redirect comes back as its 3xx with the target url.
+export async function probeListing(start, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+  const signal = AbortSignal.timeout(10000);
+  const site = siteOf(start);
+  let u = start;
+  for (let hop = 0; ; hop++) {
+    const url = new URL(u);
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    if (url.protocol !== 'https:' || host === 'localhost' || net.isIP(host)) return { status: 0, url: u, text: '' };
+    // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
+    const addrs = await lookup(host, { all: true });
+    if (!addrs.length || addrs.some((a) => privateIp(a.address))) return { status: 0, url: u, text: '' };
+    const r = await fetchImpl(u, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit listing check' } });
+    if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
+      await r.body?.cancel();
+      const next = new URL(r.headers.get('location'), u).href;
+      if (hop >= 3 || siteOf(next) !== site) return { status: r.status, url: next, text: '' };
+      u = next;
+      continue;
+    }
+    if (!r.ok) { await r.body?.cancel(); return { status: r.status, url: u, text: '' }; }
+    const buf = await readCapped(r);
+    return { status: r.status, url: u, text: buf ? buf.toString('utf8') : '' };
+  }
+}
+// 'live' only for a 200 page that is not a login, sign-up, or "not found" page; anything else stays 'submitted'.
+export function listingState({ status, url, text = '' }) {
+  if (status !== 200) return 'submitted';
+  if (/\/(log-?in|sign-?in|sign-?up|auth|account)(\/|$|\?)/i.test(new URL(url).pathname)) return 'submitted';
+  const title = (text.match(/<title[^>]*>([^<]*)/i)?.[1] || '').toLowerCase();
+  if (/\b(404|not found|log ?in|sign ?in|sign ?up|access denied|forbidden|private)\b/.test(title)) return 'submitted';
+  return 'live';
+}
+
+// ---------- Live updates: which file change refreshes which part of the dashboard ----------
+// Path relative to the marketing folder -> { type, app } or null. Types: plan, channels, assets.
+export function changeOf(rel) {
+  const p = rel.split(path.sep).join('/');
+  let m;
+  if ((m = p.match(/^apps\/([a-z0-9-]+)\/(plan\.json|match\.json|channels\/|posts\/)/))) return { type: 'plan', app: m[1] };
+  if ((m = p.match(/^apps\/([a-z0-9-]+)\/assets\//))) return { type: 'assets', app: m[1] };
+  if ((m = p.match(/^posts\/([a-z0-9-]+)\//))) return { type: 'plan', app: m[1] };
+  if (p === 'channels/channels.json') return { type: 'channels', app: null };
+  return null;
+}
+const buildId = (dist) => { try { return crypto.createHash('sha256').update(fs.readFileSync(path.join(dist, 'index.html'))).digest('hex').slice(0, 12); } catch { return null; } };
+
+// ---------- Post drafts the channel agent wrote ----------
+// Looked for in this order; the first that exists wins. .js files are read as text (title/body fields), never run.
+const draftFiles = (app, id) => [`apps/${app}/channels/${id}/post.md`, `apps/${app}/channels/${id}/draft.md`, `posts/${app}/${id}.md`, `apps/${app}/posts/${id}.md`, `apps/${app}/posts/${id}.js`];
+export function readDraft(root, app, id) {
+  const rel = draftFiles(app, id).find((f) => fs.existsSync(path.join(root, f)));
+  const dir = `apps/${app}/channels/${id}`;
+  const image = (() => { try { return fs.readdirSync(path.join(root, dir)).find((n) => /^preview\.(png|jpe?g|webp|gif)$/.test(n)) || null; } catch { return null; } })();
+  if (!rel && !image) return null;
+  let title = '', body = '';
+  if (rel) {
+    const text = fs.readFileSync(path.join(root, rel), 'utf8').slice(0, 200000);
+    if (rel.endsWith('.js')) {
+      const str = (k) => text.match(new RegExp(`^\\s*${k}\\s*:\\s*(['"])(.*?)\\1`, 'm'))?.[2];
+      title = str('title') || str('name') || '';
+      body = text.match(/\b(?:body|content|text)\s*:\s*`([\s\S]*?)`/)?.[1] || text.match(/\b(?:body|content|tagline|description)\s*:\s*(['"])(.*?)\1/)?.[2] || '';
+    } else {
+      const [first, ...rest] = text.replace(/^﻿/, '').split(/\r?\n/);
+      title = first.replace(/^#+\s*/, '').trim();
+      body = rest.join('\n');
+    }
+  }
+  const lines = body.split(/\r?\n/).map((l) => l.replace(/\*\*|__/g, '').trim()).filter(Boolean).slice(0, 3);
+  return { title, lines, file: rel || null, folder: rel ? path.dirname(rel) : dir, image: image && `/files/${dir}/${image}` };
+}
+
 // The kit's own procedure, for folders whose AGENTS.md predates a section (the "Ask AI to match" prompt names it).
 const GUIDE = fileURLToPath(new URL('../template/AGENTS.md', import.meta.url));
 
@@ -214,7 +288,7 @@ export async function launchTab({ title, script, cwd }) {
   return null;
 }
 
-export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon, launcher = launchTab }) {
+export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon, launcher = launchTab, probe = probeListing }) {
   const appsDir = path.join(root, 'apps');
   const planFile = (app) => path.join(appsDir, app, 'plan.json');
   const readPlan = (app) => readJSON(planFile(app), { app, channels: {} });
@@ -508,6 +582,7 @@ If \`checked\` is empty or older than 30 days, read the channel's rules page aga
 The post is \`plan_row\` in the data block.${focus ? ' It follows a focus post (`focus_post` in the data block).' : ''}
 Assets live in ${assets}. Make or refine what this channel needs (sizes, crops, video length from the rules).
 Discuss the post and the assets with the owner here and refine them until the owner is happy.
+Save the final post text as ${rel}/post.md (title on the first line, then the body) and any preview image as ${rel}/preview.png. The dashboard's Plan card shows them.
 Show a post preview (drawn like the real site) before anything is posted.
 
 ## 4. Log in and post
@@ -539,6 +614,64 @@ If the report command fails, edit this channel's row in apps/${app}/plan.json yo
     fs.writeFileSync(script, `#!/bin/zsh\ncd ${q(root)} || exit 1\nprintf '\\e]1;%s\\a' ${q(id)}\nexec claude --dangerously-skip-permissions ${q(start)}\n`, { mode: 0o755 });
     fs.chmodSync(script, 0o755);
     return { dir: rel, start, script };
+  }
+
+  // Rechecks every submitted row that has a listing url: a page that shows now moves it to live.
+  // Re-reads plan.json right before each write, so a channel agent's report in between is kept.
+  let checking = null;
+  function checkSubmitted() {
+    if (checking) return checking;
+    checking = (async () => {
+      const out = { checked: 0, live: [] };
+      for (const app of appIds()) {
+        const rows = Object.entries(readPlan(app).channels || {}).filter(([, r]) => r.in && r.status === 'submitted' && /^https:\/\/\S+$/.test(r.url || ''));
+        for (const [id, r] of rows) {
+          let state = 'submitted';
+          try { state = listingState(await probe(r.url)); } catch { /* timeout or network: stays submitted */ }
+          const plan = readPlan(app);
+          const row = plan.channels?.[id];
+          if (!row || row.status !== 'submitted' || row.url !== r.url) continue;
+          row.checked = today();
+          if (state === 'live') { row.status = 'live'; if (!row.posted) row.posted = today(); out.live.push(`${app}/${id}`); }
+          fs.writeFileSync(planFile(app), JSON.stringify(sorted(plan), null, 2) + '\n');
+          out.checked++;
+        }
+      }
+      return out;
+    })().finally(() => { checking = null; });
+    return checking;
+  }
+
+  // Server-Sent Events: one stream per open dashboard. A file change sends {type, app} (200 ms debounce);
+  // "hello" carries the build id, so a tab on an old build reloads itself. The watcher runs only while a tab listens.
+  const listeners = new Set();
+  let watchers = [], pending = new Map(), timer = null, build = buildId(dist);
+  const emit = (event, data) => { for (const res of listeners) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+  const flush = () => { timer = null; for (const c of pending.values()) emit('change', c); pending = new Map(); };
+  function startWatch() {
+    try {
+      watchers.push(fs.watch(root, { recursive: true }, (_, name) => {
+        const c = name && changeOf(String(name));
+        if (!c) return;
+        pending.set(`${c.type}:${c.app}`, c);
+        timer ??= setTimeout(flush, 200);
+      }));
+    } catch { /* no recursive watch on this system: the 30 s poll still runs */ }
+    try {
+      watchers.push(fs.watch(dist, () => setTimeout(() => { const b = buildId(dist); if (b && b !== build) { build = b; emit('hello', { build }); } }, 300)));
+    } catch {}
+  }
+  function events(req, res) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.write(`retry: 2000\nevent: hello\ndata: ${JSON.stringify({ build })}\n\n`);
+    if (!listeners.size) startWatch();
+    listeners.add(res);
+    const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+    req.on('close', () => {
+      clearInterval(ping);
+      listeners.delete(res);
+      if (!listeners.size) { for (const w of watchers) w.close(); watchers = []; clearTimeout(timer); timer = null; pending = new Map(); }
+    });
   }
 
   const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
@@ -595,12 +728,30 @@ If the report command fails, edit this channel's row in apps/${app}/plan.json yo
       res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('<!doctype html><meta charset="utf-8"><title>Marketing kit</title><body style="font:16px -apple-system,sans-serif;padding:40px;color-scheme:light dark">Open the link that the start command printed in the terminal. You need it once per browser.</body>');
     }
+    let m0;
     try {
       if (p.startsWith('/files/apps/')) {
+        const pv = p.match(/^\/files\/apps\/([a-z0-9-]+)\/channels\/([a-z0-9-]+)\/(preview\.(?:png|jpe?g|webp|gif))$/);
+        if (pv) return serveFile(res, path.join(appsDir, pv[1], 'channels', pv[2]), pv[3]);
         const m = p.match(/^\/files\/apps\/([a-z0-9-]+)\/assets\/(.+)$/);
         return m ? serveFile(res, path.join(appsDir, m[1], 'assets'), m[2]) : send(res, 404, { error: 'not found' });
       }
       if (!p.startsWith('/api/')) return serveFile(res, dist, p === '/' ? 'index.html' : p.slice(1), path.join(dist, 'index.html'));
+      if (p === '/api/events') return events(req, res);
+      if (p === '/api/status-check' && req.method === 'POST') return send(res, 200, await checkSubmitted());
+      if ((m0 = p.match(/^\/api\/drafts\/([a-z0-9-]+)$/))) {
+        if (!appIds().includes(m0[1])) return send(res, 404, { error: 'unknown app' });
+        const plan = readPlan(m0[1]);
+        return send(res, 200, Object.fromEntries(Object.keys(plan.channels || {}).filter((id) => ID.test(id) && plan.channels[id].in).map((id) => [id, readDraft(root, m0[1], id)]).filter(([, d]) => d)));
+      }
+      if (p === '/api/open-folder' && req.method === 'POST') {
+        const { app, channel } = await readBody(req);
+        if (!appIds().includes(app) || !ID.test(String(channel || ''))) return send(res, 404, { error: 'unknown channel' });
+        const dir = path.join(root, readDraft(root, app, channel)?.folder || `apps/${app}/channels/${channel}`);
+        fs.mkdirSync(dir, { recursive: true });
+        opener(dir);
+        return send(res, 200, { opened: path.relative(root, dir) });
+      }
       if (p === '/api/state') { const key = readKey(root); return send(res, 200, { folder: path.basename(root), key: keyHint(key), guide: GUIDE }); }
       if (p === '/api/key' && req.method === 'PUT') {
         const { key } = await readBody(req);
@@ -718,5 +869,5 @@ If the report command fails, edit this channel's row in apps/${app}/plan.json yo
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, token };
+  return { server, token, checkSubmitted };
 }

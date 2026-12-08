@@ -11,7 +11,8 @@ channels/channels.json   one entry per place to post: url, submit url, rules wit
 apps/<app>/plan.json     one app's plan: which channels, focus posts, status, links, due dates
 apps/<app>/match.json    the AI match: a verdict per channel for this app (see "Match channels to the app")
 apps/<app>/assets/       images and videos for that app (the dashboard lists them with their sizes)
-posts/<app>/<channel>.md long post drafts (title on the first line, then the body)
+apps/<app>/channels/<channel>/ the channel agent's folder: post.md (the final post, title on the first line,
+                         then the body) and preview.png; the Plan step shows both
 .indiecrumb/key          the user's IndieCrumb API key. Never read it, print it, copy it, or commit it.
 .indiecrumb/projects.json which IndieCrumb app each app reads (set in the dashboard's setup card)
 .indiecrumb/accounts.json the user's marketing logins per channel (see "Log in to a channel")
@@ -83,7 +84,8 @@ Run it again when the app, its site, or `channels.json` changes.
 1. Before you post anywhere, read that channel's `rules` and `checked` date. If `checked` is older than
    30 days or empty, read the channel's own rules page again and update the entry and its `checked` date.
    Never guess a rule.
-2. Write the focus post in the dashboard's Plan step (or in `posts/<app>/<channel>.md` for a long one).
+2. Write the post and save it as `apps/<app>/channels/<channel>/post.md` (title on the first line, then the
+   body), with any preview image as `preview.png` beside it. The Plan step shows them; the user never types the post.
    Show it to the user and wait for an OK.
 3. Open the channel's `submit_url` with your browser tool. Fill every field and upload the assets.
 4. Stop there. The user reads the filled form and clicks Submit or Post. Never click it yourself.
@@ -119,14 +121,15 @@ the file; git ignores it.
 The Plan step's "Do it for me" button gives each channel its own agent in its own terminal tab (an Orca tab
 when the dashboard runs inside Orca, else a new Terminal window). The kit writes
 `apps/<app>/channels/<channel>/PROMPT.md` and the agent starts from it. "Copy prompt" copies the same
-start line for any other agent. When the channel's work is done (or a step changes), the agent reports back:
+start line for any other agent. The agent saves its final post as `post.md` (and `preview.png`) in that
+folder, so the Plan card shows it. When the channel's work is done (or a step changes), the agent reports back:
 
 ```sh
 node <kit>/bin/kit.js report <app> <channel> <status> [url] [next]
 ```
 
 That calls the running dashboard (address and a report token for that one channel in `apps/<app>/channels/<channel>/.report.json`), which writes `plan.json`
-and shows it at once. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
+and the dashboard shows it within a second. A `submitted` row with a listing `url` is checked every 6 hours: when the page shows, it moves to `live` by itself. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
 
 ## Browser
 

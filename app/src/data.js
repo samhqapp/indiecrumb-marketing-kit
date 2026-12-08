@@ -1,6 +1,7 @@
 // Data sources. One UI, two sources:
 // - local: files in the marketing folder, through the kit's local server (plans, channels, assets).
 // - hosted: IndieCrumb counts (?ref visits and buys). The local server adds the key; the browser never sees it.
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const getJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
@@ -32,6 +33,9 @@ export const local = {
   revealLogin: (ch, id) => sendJSON('POST', `/api/vault/${ch}/${id}/reveal`, {}),
   openLogin: (ch, id) => sendJSON('POST', id ? `/api/vault/${ch}/${id}/open` : `/api/vault/${ch}/open`, {}),
   makeCrops: (app, body) => sendJSON('POST', `/api/crops/${app}`, body),
+  drafts: (app) => getJSON(`/api/drafts/${app}`),
+  openFolder: (app, channel) => sendJSON('POST', '/api/open-folder', { app, channel }),
+  statusCheck: () => sendJSON('POST', '/api/status-check', {}),
   launchAgent: (app, channel, copy) => sendJSON('POST', '/api/agent/launch', { app, channel, copy }),
 };
 
@@ -45,10 +49,34 @@ export const useKitState = () => useQuery({ queryKey: ['state'], queryFn: local.
 export const useApps = () => useQuery({ queryKey: ['apps'], queryFn: local.apps });
 export const useChannels = () => useQuery({ queryKey: ['channels'], queryFn: local.channels });
 export const useAssets = (app) => useQuery({ queryKey: ['assets', app], queryFn: () => local.assets(app) });
-// Channel agents write plan.json through the server while the dashboard is open, so re-read it every few seconds.
-export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app, refetchInterval: 4000 });
-// The agent writes match.json while the dashboard is open, so re-read it every few seconds (a small local file).
-export const useMatch = (app) => useQuery({ queryKey: ['match', app], queryFn: () => local.match(app), enabled: !!app, refetchInterval: 4000 });
+// Agents write plan.json and match.json while the dashboard is open. useLive() refetches on each change;
+// the slow poll only covers a dropped event stream.
+export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app, refetchInterval: 30000 });
+export const useMatch = (app) => useQuery({ queryKey: ['match', app], queryFn: () => local.match(app), enabled: !!app, refetchInterval: 30000 });
+// Under ['plan', app] so a change in the channel folders re-reads the drafts.
+export const useDrafts = (app) => useQuery({ queryKey: ['plan', app, 'drafts'], queryFn: () => local.drafts(app), enabled: !!app });
+
+// One event stream for the whole dashboard: a file change refetches what it shows, a new kit build reloads the tab.
+export function useLive() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    let build = null;
+    const es = new EventSource('/api/events');
+    es.addEventListener('hello', (e) => {
+      const b = JSON.parse(e.data).build;
+      if (build && b && b !== build) return location.reload();
+      if (build) qc.invalidateQueries(); // reconnected: catch up on anything missed while away
+      build = b;
+    });
+    es.addEventListener('change', (e) => {
+      const { type, app } = JSON.parse(e.data);
+      if (type === 'plan') { qc.invalidateQueries({ queryKey: app ? ['plan', app] : ['plan'] }); qc.invalidateQueries({ queryKey: app ? ['match', app] : ['match'] }); qc.invalidateQueries({ queryKey: ['apps'] }); qc.invalidateQueries({ queryKey: ['due'] }); }
+      if (type === 'channels') { qc.invalidateQueries({ queryKey: ['channels'] }); qc.invalidateQueries({ queryKey: ['recheck'] }); }
+      if (type === 'assets') qc.invalidateQueries({ queryKey: ['assets', app] });
+    });
+    return () => es.close();
+  }, [qc]);
+}
 export const useProjects =(on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });
 // Under ['plan', app] so every plan save re-runs the checks.
 export const useChecks = (app) => useQuery({ queryKey: ['plan', app, 'checks'], queryFn: () => local.checks(app), enabled: !!app });
