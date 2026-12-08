@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { createKitServer } from '../server/server.js';
+import { createKitServer, listingState, changeOf, readDraft } from '../server/server.js';
 import { create } from '../bin/kit.js';
 
 const KEY = 'ic_uk_' + 'ab12'.repeat(12);
@@ -454,4 +454,77 @@ test('plan PATCH: an agent reports status, url and next; bad status or url refus
     assert.equal((await patch('youtube-shorts', { next: '' })).status, 200);
     assert.equal((await (await k.req('/api/plan/demo')).json()).channels['youtube-shorts'].next, undefined);
   } finally { k.done(); }
+});
+
+test('listing check: only a real 200 page moves submitted to live', () => {
+  const u = 'https://alternativeto.net/software/x/';
+  assert.equal(listingState({ status: 200, url: u, text: '<title>X - AlternativeTo</title>' }), 'live');
+  assert.equal(listingState({ status: 404, url: u }), 'submitted');
+  assert.equal(listingState({ status: 403, url: u }), 'submitted');
+  assert.equal(listingState({ status: 302, url: 'https://alternativeto.net/login/' }), 'submitted', 'redirect');
+  assert.equal(listingState({ status: 200, url: 'https://alternativeto.net/login/?r=x' }), 'submitted', 'landed on login');
+  assert.equal(listingState({ status: 200, url: u, text: '<title>Page not found</title>' }), 'submitted', 'soft 404');
+  assert.equal(listingState({ status: 200, url: u, text: '<title>Sign in | Site</title>' }), 'submitted', 'login page');
+});
+
+test('live updates: file paths map to plan, channels and assets events', () => {
+  assert.deepEqual(changeOf('apps/demo/plan.json'), { type: 'plan', app: 'demo' });
+  assert.deepEqual(changeOf('apps/demo/channels/macnative/post.md'), { type: 'plan', app: 'demo' });
+  assert.deepEqual(changeOf('apps/demo/assets/a.png'), { type: 'assets', app: 'demo' });
+  assert.deepEqual(changeOf('channels/channels.json'), { type: 'channels', app: null });
+  assert.equal(changeOf('tmp/kit.log'), null);
+});
+
+test('drafts: post.md first, an agent .js read as text, preview image served', async () => {
+  const k = await boot();
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo', 'channels', 'a'), { recursive: true });
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo', 'posts'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","channels":{"a":{"in":true},"b":{"in":true},"c":{"in":true}}}');
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'channels', 'a', 'post.md'), '# Hello\n\nLine one\nLine two\n');
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'channels', 'a', 'preview.png'), 'png');
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'posts', 'b.js'), "export default {\n  author: { name: 'me' },\n  title: 'Bee',\n  body: `First\n\nSecond`,\n  x: process.exit(1),\n};");
+    const d = await (await k.req('/api/drafts/demo')).json();
+    assert.deepEqual(d.a, { title: 'Hello', lines: ['Line one', 'Line two'], file: 'apps/demo/channels/a/post.md', folder: 'apps/demo/channels/a', image: '/files/apps/demo/channels/a/preview.png' });
+    assert.deepEqual(d.b.lines, ['First', 'Second']);
+    assert.equal(d.b.title, 'Bee');
+    assert.equal(d.c, undefined);
+    assert.equal((await k.req('/files/apps/demo/channels/a/preview.png')).status, 200);
+    assert.equal((await k.req('/files/apps/demo/channels/a/.report.json')).status, 404);
+    assert.equal(readDraft(k.root, 'demo', 'c'), null);
+  } finally { k.done(); }
+});
+
+test('status check: a showing listing goes live, a 403 only records the date', async () => {
+  const k = await boot(undefined, { probe: async (u) => (u.includes('ok') ? { status: 200, url: u, text: '<title>App</title>' } : { status: 403, url: u, text: '' }) });
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), JSON.stringify({ app: 'demo', channels: { a: { in: true, status: 'submitted', url: 'https://x.com/ok' }, b: { in: true, status: 'submitted', url: 'https://x.com/no', posted: '2026-01-01' }, c: { in: true, status: 'draft', url: 'https://x.com/ok' } } }));
+    const r = await (await k.req('/api/status-check', { method: 'POST', headers: { 'content-type': 'application/json', origin: k.base }, body: '{}' })).json();
+    assert.deepEqual(r, { checked: 2, live: ['demo/a'] });
+    const ch = (await (await k.req('/api/plan/demo')).json()).channels;
+    const day = new Date().toISOString().slice(0, 10);
+    assert.deepEqual([ch.a.status, ch.a.posted, ch.a.checked], ['live', day, day]);
+    assert.deepEqual([ch.b.status, ch.b.posted, ch.b.checked], ['submitted', '2026-01-01', day]);
+    assert.equal(ch.c.checked, undefined);
+  } finally { k.done(); }
+});
+
+test('events: hello carries the build, a plan.json write arrives within a second', async () => {
+  const k = await boot();
+  const ac = new AbortController();
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","channels":{}}');
+    const r = await k.req('/api/events', { signal: ac.signal });
+    assert.match(r.headers.get('content-type'), /text\/event-stream/);
+    const reader = r.body.getReader();
+    let buf = '';
+    const until = async (re) => { while (!re.test(buf)) buf += new TextDecoder().decode((await reader.read()).value); };
+    await until(/event: hello\ndata: \{"build":"[0-9a-f]{12}"\}/);
+    const t = Date.now();
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","channels":{"x":{"in":true}}}');
+    await until(/event: change\ndata: \{"type":"plan","app":"demo"\}/);
+    assert.ok(Date.now() - t < 1000, `took ${Date.now() - t} ms`);
+  } finally { ac.abort(); k.done(); }
 });

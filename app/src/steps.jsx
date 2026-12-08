@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { local, useAccounts, useAssets, useChannels, useChecks, useKitState, useMatch, useSavePlan, useTrack } from './data.js';
+import { useQueryClient } from '@tanstack/react-query';
+import { local, useAccounts, useAssets, useChannels, useChecks, useDrafts, useKitState, useMatch, useSavePlan, useTrack } from './data.js';
 import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
 import { AccountBox, CropFactory, Issues, LoginBox, RulesRecheck } from './tools.jsx';
 import { DATED, PICKS, STATUSES, TIERS, TYPES, VERDICTS, assetFits, fit, nextAction, pickCount, pickPatches, reminders, statusOf, typeRank, verdictOf, warnings } from './rules.js';
@@ -252,6 +253,36 @@ function StatusMenu({ id, ch, row, save }) {
   );
 }
 
+// What the channel agent wrote, read-only: title, first lines, preview image, and its folder.
+function Draft({ app, id, d }) {
+  if (!d) return <div className="draft muted">The agent writes the post. Click Do it for me.</div>;
+  return (
+    <div className="draft">
+      {d.image && <img className="draft-img" src={d.image} alt="" />}
+      <div className="draft-text">
+        {d.title && <div className="draft-title">{d.title}</div>}
+        {d.lines.map((l, i) => <div className="draft-line" key={i}>{l}</div>)}
+        <button type="button" className="btn small" onClick={() => local.openFolder(app, id)} title={d.file || d.folder}>Open folder</button>
+      </div>
+    </div>
+  );
+}
+
+// Under a Submitted status: when the kit last looked at the listing page, and a button to look now.
+const shortDay = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+function Checked({ row }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  if (row.status !== 'submitted' || !row.url) return null;
+  const run = async () => { setBusy(true); try { await local.statusCheck(); qc.invalidateQueries({ queryKey: ['plan'] }); } finally { setBusy(false); } };
+  return (
+    <span className="checked muted">
+      {row.checked ? `Checked ${shortDay(row.checked)}` : 'Not checked yet'}
+      <button type="button" className="link-btn" onClick={run} disabled={busy}>{busy ? 'Checking' : 'Check now'}</button>
+    </span>
+  );
+}
+
 // Done cards (submitted, posted, live) sort after open ones, so the next job is on top.
 const DONE = new Set(['submitted', 'posted', 'live']);
 const openFirst = (list) => [...list].sort((a, b) => DONE.has(a.row.status) - DONE.has(b.row.status));
@@ -286,26 +317,25 @@ function AgentButtons({ app, id }) {
 export function PlanStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
   const { data: checks = {} } = useChecks(app);
+  const { data: drafts = {} } = useDrafts(app);
   const save = useSavePlan(app);
   const followers = openFirst(rows.filter((r) => !r.row.focus));
   const focusOpts = focus.map((f) => ({ id: f.id, label: f.ch.name }));
 
   return (
     <>
-      <Section title="Focus posts" note="Hand-written. Every other channel follows one of these.">
+      <Section title="Focus posts" note="The channel agent writes each post. Every other channel follows one of these.">
         {!focus.length && <div className="group"><div className="line muted">Star a ticked channel in step 1 to write its post here.</div></div>}
         {openFirst(focus).map(({ id, ch, row }) => (
           <div className="group card" key={id}>
             <div className="card-head">
               <span className="ch-name">{ch.name}</span>
               <StatusMenu id={id} ch={ch} row={row} save={save} />
+              <Checked row={row} />
               <span className="grow" />
               <SubmitLink ch={ch} issues={checks[id]} />
             </div>
-            <div className="form">
-              <label className="form-row"><span>Title</span><Field value={row.post?.title} placeholder={ch.title_format || 'Post title'} onSave={(v) => save(id, { post: { ...row.post, title: v || undefined } })} /></label>
-              <label className="form-row top"><span>Body</span><Field multiline rows={6} value={row.post?.body} placeholder="Post text" onSave={(v) => save(id, { post: { ...row.post, body: v || undefined } })} /></label>
-            </div>
+            <Draft app={app} id={id} d={drafts[id]} />
             <Issues items={checks[id]} />
             <AgentButtons app={app} id={id} />
           </div>
@@ -320,6 +350,7 @@ export function PlanStep({ app, plan }) {
               <div className="card-head">
                 <span className="ch-name">{ch.name}</span>
                 <StatusMenu id={id} ch={ch} row={row} save={save} />
+                <Checked row={row} />
                 <span className="grow" />
                 {focusOpts.length ? (
                   <>
@@ -329,6 +360,7 @@ export function PlanStep({ app, plan }) {
                 ) : <span className="muted">No focus post yet</span>}
                 <SubmitLink ch={ch} issues={checks[id]} />
               </div>
+              <Draft app={app} id={id} d={drafts[id]} />
               <Issues items={checks[id]} />
               <AgentButtons app={app} id={id} />
             </div>

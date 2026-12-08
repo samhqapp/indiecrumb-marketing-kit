@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Link, Navigate, Outlet, RouterProvider, useNavigate, useParams } from '@tanstack/react-router';
-import { hosted, local, useApps, useKitState, usePlan, useProjects } from './data.js';
+import { hosted, local, useApps, useKitState, useLive, usePlan, useProjects } from './data.js';
 import { Menu, Scroll } from './ui.jsx';
 import { ChannelsStep, PlanStep, TrackStep, AssetsStep } from './steps.jsx';
 import { GalleryStep } from './tools.jsx';
@@ -312,7 +312,11 @@ function AddView() {
   );
 }
 
-const rootRoute = createRootRoute({ component: () => (<div className="window"><Sidebar /><Outlet /></div>) });
+function Root() {
+  useLive();
+  return <div className="window"><Sidebar /><Outlet /></div>;
+}
+const rootRoute = createRootRoute({ component: Root });
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: Index });
 const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: Setup });
 const appRoute = createRoute({ getParentRoute: () => rootRoute, path: '/app/$appId/$step', component: AppView });

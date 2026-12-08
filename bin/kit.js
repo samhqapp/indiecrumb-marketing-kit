@@ -49,8 +49,12 @@ export async function start(target) {
     fs.mkdirSync(path.dirname(tf), { recursive: true, mode: 0o700 });
     fs.writeFileSync(tf, token + '\n', { mode: 0o600 });
   }
-  const { server } = createKitServer({ root, dist, token });
+  const { server, checkSubmitted } = createKitServer({ root, dist, token });
   const port = await listen(server, PORT);
+  // Submitted listings: check once now, then every 6 hours, whether the site shows them yet.
+  const check = () => checkSubmitted().catch(() => {});
+  setTimeout(check, 5000).unref();
+  setInterval(check, 6 * 3600000).unref();
   // The only place the token is printed. The IndieCrumb key is never printed.
   console.log(`Marketing dashboard for ${path.basename(root)}:\n  http://127.0.0.1:${port}\nFirst time in this browser, open this once:\n  http://127.0.0.1:${port}/?t=${token}\nKeep this running. Ctrl-C stops it.`);
   return server;
