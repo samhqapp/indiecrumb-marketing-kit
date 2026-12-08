@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createKitServer, writePrivate } from '../server/server.js';
+import { createKitServer } from '../server/server.js';
 import * as kp from '../lib/keepass.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,18 +42,18 @@ export async function start(target) {
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`The dashboard is not built. Run "npm install && npm run build" in ${KIT}.`);
   const { server, token } = createKitServer({ root, dist });
   const port = await listen(server, PORT);
-  // Channel agents read this to report back (owner-only file, git-ignored).
-  writePrivate(root, 'server.json', JSON.stringify({ url: `http://127.0.0.1:${port}`, cookie: `ickit_${port}=${token}` }) + '\n');
   // The only place the token is printed. The IndieCrumb key is never printed.
   console.log(`Marketing dashboard for ${path.basename(root)}:\n  http://127.0.0.1:${port}/?t=${token}\nKeep this running. Ctrl-C stops it.`);
   return server;
 }
 
 // A channel agent reports to the running dashboard: report <app> <channel> <status> [url] [next].
+// It uses the report token that launch wrote for this one channel; it cannot touch other channels.
 export async function report(root, [app, channel, status, url, next]) {
-  const s = JSON.parse(fs.readFileSync(path.join(root, '.indiecrumb', 'server.json'), 'utf8'));
+  if (!/^[a-z0-9-]+$/.test(`${app}`) || !/^[a-z0-9-]+$/.test(`${channel}`)) throw new Error('Usage: report <app> <channel> <status> [url] [next]');
+  const s = JSON.parse(fs.readFileSync(path.join(root, 'apps', app, 'channels', channel, '.report.json'), 'utf8'));
   const body = JSON.stringify({ status, ...(url && { url }), ...(next && { next }) });
-  const r = await fetch(`${s.url}/api/plan/${app}/${channel}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Origin: s.url, Cookie: s.cookie }, body });
+  const r = await fetch(`${s.url}/api/plan/${app}/${channel}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Origin: s.url, 'X-Report-Token': s.token }, body });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `The dashboard answered ${r.status}. Is it running?`);
   return j;
