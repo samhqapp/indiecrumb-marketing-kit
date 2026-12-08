@@ -39,11 +39,21 @@ posts/                  long drafts
 The dashboard uses the IndieCrumb dashboard's look ("IndieCrumb panels", picked 2026-12-08). All of it
 lives in `app/src/styles.css`, so every step and the sidebar get it:
 
-- Dark colors from IndieCrumb: background `#0d0d0e`, sidebar `#111113`, panels `#18181a`, text
-  `#f5f5f7` / `#a1a1a6` / `#7c7c82`, blue `#2997ff`, green `#4cc764`, white hairlines at 7%.
+- Colors from IndieCrumb, Light and Dark. Dark: background `#0d0d0e`, sidebar `#111113`, panels
+  `#18181a`, blue `#2997ff`, green `#4cc764`. Light: background `#f4f4f5`, panels white, blue `#0071e3`,
+  green `#28b04b`, amber `#e8960c`.
 - Panels: 18 px corners, no shadow, 22 px side padding (`--inset`). Gallery tiles: 12 px corners.
 - Type: 14 px body. Section and sidebar labels are 11 px uppercase gray.
-- Buttons: 30 px tall, 8 px corners, a soft fill with no border; the main action is blue.
+- Buttons: IndieCrumb's `.btn`, one style on every screen: 30 px tall, 8 px corners, a soft fill
+  (`--seg`), weight 500, a darker fill on hover (`--press`), shrinks to 96% when pressed. The main
+  action is blue. Icon buttons ("…") have no fill until hover.
+- Plan cards ("Lit edge", picked 2026-12-08): every action sits in the card header on the right,
+  lightest to heaviest: "…" (Redo, Copy prompt), Submit page, then the main action (Open listing or
+  Open post when done, Continue for a draft, Do it for me when new). A done card's header fades from its
+  status color, with a bright top hairline and a round check before the name: amber for Submitted,
+  green for Posted and Live.
+- The agent's post ("Footer bar", picked 2026-12-08): a darker inset box with a 16 px title, the last
+  line fading out, and Open folder in a full-width footer bar.
 
 ## IndieCrumb (optional, hosted)
 

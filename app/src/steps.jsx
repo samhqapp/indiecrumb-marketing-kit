@@ -285,12 +285,13 @@ function Checked({ row }) {
 
 // Done cards (submitted, posted, live) sort after open ones, so the next job is on top.
 const DONE = new Set(['submitted', 'posted', 'live']);
+const doneTone = (row) => (row.status === 'submitted' ? 'amber' : DONE.has(row.status) ? 'green' : undefined);
 const openFirst = (list) => [...list].sort((a, b) => DONE.has(a.row.status) - DONE.has(b.row.status));
 
 // One agent per channel, in its own terminal tab. It checks for an earlier post, makes the assets, shows a
 // preview, guides the login, and reports the status back here. "Copy prompt" is the same start line for any agent.
 const STARTED = new Set(['draft', 'previewed', 'signed-up']);
-function AgentButtons({ app, id, row }) {
+function AgentButtons({ app, id, row, submit }) {
   const [state, setState] = useState(''); // '', 'opening', 'opened', 'copied', or an error
   const flash = (s) => { setState(s); setTimeout(() => setState(''), 2500); };
   const launch = async () => {
@@ -301,28 +302,25 @@ function AgentButtons({ app, id, row }) {
     try { const r = await local.launchAgent(app, id, true); await navigator.clipboard.writeText(r.start); flash('copied'); } catch (x) { flash(x.message); }
   };
   const err = state && !['opening', 'opened', 'copied'].includes(state);
-  // Done (submitted, posted, live): the link to what went out, and "Redo" tucked in a menu so nobody posts twice by accident.
-  if (DONE.has(row.status)) return (
-    <div className="agent-row">
-      {/^https:\/\//.test(row.url || '') && <a className="btn" href={row.url} target="_blank" rel="noreferrer">{row.status === 'posted' ? 'Open post' : 'Open listing'}</a>}
-      <Menu label="More actions" button="…" buttonClass="btn more-btn" options={[{ id: 'redo', label: 'Redo', desc: 'Starts the agent for this channel again' }, { id: 'copy', label: 'Copy prompt' }]}
-        onChange={(v) => (v === 'redo' ? launch() : copy())} />
-      {state === 'opened' && <span className="muted">Tab opened</span>}
+  const done = DONE.has(row.status);
+  // Done (submitted, posted, live): "Redo" stays in the menu so nobody posts twice by accident.
+  const more = done ? [{ id: 'redo', label: 'Redo', desc: 'Starts the agent for this channel again' }] : [];
+  // One row in the card header, lightest to heaviest: status text, "…", Submit page, then the main action.
+  return (
+    <>
+      {state === 'opened' && done && <span className="muted">Tab opened</span>}
       {state === 'copied' && <span className="muted">Prompt copied</span>}
       {err && <span className="agent-err">{state}</span>}
-    </div>
-  );
-  return (
-    <div className="agent-row">
-      <button type="button" className="btn primary" onClick={launch} disabled={state === 'opening'}
-        title="Opens a new terminal tab with an agent for this channel. It checks for an earlier post, makes the assets, shows you a preview, guides you through the login, and reports back here.">
-        <span className="swap"><span data-on={state !== 'opened' || undefined}>{STARTED.has(row.status) ? 'Continue' : 'Do it for me'}</span><span data-on={state === 'opened' || undefined}>Tab opened</span></span>
-      </button>
-      <button type="button" className="btn" onClick={copy} title="Copies the start line for your own coding agent (Claude Code, Codex, Cursor)">
-        <span className="swap"><span data-on={state !== 'copied' || undefined}>Copy prompt</span><span data-on={state === 'copied' || undefined}>Prompt copied</span></span>
-      </button>
-      {err && <span className="agent-err">{state}</span>}
-    </div>
+      <Menu label="More actions" button="…" buttonClass="btn icon" options={[...more, { id: 'copy', label: 'Copy prompt', desc: 'The start line for your own coding agent (Claude Code, Codex, Cursor)' }]}
+        onChange={(v) => (v === 'redo' ? launch() : copy())} />
+      {submit}
+      {done
+        ? /^https:\/\//.test(row.url || '') && <a className="btn primary" href={row.url} target="_blank" rel="noreferrer">{row.status === 'posted' ? 'Open post' : 'Open listing'}</a>
+        : <button type="button" className="btn primary" onClick={launch} disabled={state === 'opening'}
+            title="Opens a new terminal tab with an agent for this channel. It checks for an earlier post, makes the assets, shows you a preview, guides you through the login, and reports back here.">
+            <span className="swap"><span data-on={state !== 'opened' || undefined}>{STARTED.has(row.status) ? 'Continue' : 'Do it for me'}</span><span data-on={state === 'opened' || undefined}>Tab opened</span></span>
+          </button>}
+    </>
   );
 }
 
@@ -339,17 +337,16 @@ export function PlanStep({ app, plan }) {
       <Section title="Focus posts" note="The channel agent writes each post. Every other channel follows one of these.">
         {!focus.length && <div className="group"><div className="line muted">Star a ticked channel in step 1 to write its post here.</div></div>}
         {openFirst(focus).map(({ id, ch, row }) => (
-          <div className="group card" key={id}>
+          <div className="group card" key={id} data-done={doneTone(row)}>
             <div className="card-head">
               <span className="ch-name">{ch.name}</span>
               <StatusMenu id={id} ch={ch} row={row} save={save} />
               <Checked row={row} />
               <span className="grow" />
-              <SubmitLink ch={ch} issues={checks[id]} />
+              <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
             </div>
             <Draft app={app} id={id} d={drafts[id]} />
             <Issues items={checks[id]} />
-            <AgentButtons app={app} id={id} row={row} />
           </div>
         ))}
       </Section>
@@ -358,7 +355,7 @@ export function PlanStep({ app, plan }) {
         {followers.map(({ id, ch, row }) => {
           const follows = byId[row.follows] && plan.channels[row.follows]?.focus ? row.follows : focus[0]?.id;
           return (
-            <div className="group card" key={id}>
+            <div className="group card" key={id} data-done={doneTone(row)}>
               <div className="card-head">
                 <span className="ch-name">{ch.name}</span>
                 <StatusMenu id={id} ch={ch} row={row} save={save} />
@@ -370,11 +367,10 @@ export function PlanStep({ app, plan }) {
                     <Menu label="Follows which focus post" value={follows} options={focusOpts} onChange={(v) => save(id, { follows: v })} />
                   </>
                 ) : <span className="muted">No focus post yet</span>}
-                <SubmitLink ch={ch} issues={checks[id]} />
+                <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
               </div>
               <Draft app={app} id={id} d={drafts[id]} />
               <Issues items={checks[id]} />
-              <AgentButtons app={app} id={id} row={row} />
             </div>
           );
         })}
