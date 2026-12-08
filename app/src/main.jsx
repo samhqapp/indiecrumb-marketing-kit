@@ -69,7 +69,6 @@ function Sidebar() {
             <Link key={a.id} to="/app/$appId/$step" params={(p) => ({ appId: a.id, step: p.step || 'channels' })} className="src-row" data-on={a.id === appId || undefined}>
               <AppIcon key={a.icon} app={a} className="src-icon" />
               <span className="src-name">{a.name}</span>
-              <span className="src-count" title={`${a.posted} posted of ${a.total} ticked channels`}>{a.posted}/{a.total}</span>
             </Link>
           ))}
           {!apps.length && <div className="side-empty">No apps yet.</div>}
@@ -105,7 +104,7 @@ function AppPicker() {
     setErr('');
     try { await hosted.pick(app, v === 'none' ? null : Number(v)); } catch (x) { setErr(x.message); }
     qc.invalidateQueries({ queryKey: ['projects'] });
-    qc.invalidateQueries({ queryKey: ['hosted-today'] });
+    qc.invalidateQueries({ queryKey: ['plan'] }); // the Track rows carry the counts
   };
   const list = data?.projects || [];
   const twoOrgs = new Set(list.map((p) => p.org)).size > 1;
@@ -182,23 +181,37 @@ function Setup() {
 }
 
 // ---------- Plan views ----------
-function Toolbar({ app, step, plan }) {
-  const rows = Object.values(plan?.channels || {}).filter((r) => r.in);
+// Back and Next sit in the step capsule. Next keeps one width for every label, so the steps never move.
+function Toolbar({ app, step }) {
+  const at = Math.max(0, STEPS.findIndex((s) => s.id === step));
+  const prev = STEPS[at - 1];
+  const next = STEPS[at + 1];
+  const go = (s) => ({ to: '/app/$appId/$step', params: { appId: app?.id || '', step: s.id } });
+  const arrow = (d) => <svg className="nav-arrow" viewBox="0 0 16 16" aria-hidden><path d={d} /></svg>;
   return (
     <header className="toolbar">
       <div className="tb-title">{app && <AppIcon key={app.icon} app={app} className="tb-icon" />}<h1>{app?.name || ''}</h1></div>
-      <nav className="seg" aria-label="Steps">
+      <nav className="seg steps" aria-label="Steps">
+        {prev ? <Link {...go(prev)} className="seg-item nav-btn" aria-label={`Back to ${prev.label}`}>{arrow('M10 3.5L5.5 8 10 12.5')}Back</Link>
+          : <span className="seg-item nav-btn" aria-disabled="true">{arrow('M10 3.5L5.5 8 10 12.5')}Back</span>}
+        <span className="seg-gap" aria-hidden />
         {STEPS.map((s) => (
-          <Link key={s.id} to="/app/$appId/$step" params={{ appId: app?.id || '', step: s.id }} className="seg-item" data-on={s.id === step || undefined}>
+          <Link key={s.id} {...go(s)} className="seg-item" data-on={s.id === step || undefined} aria-current={s.id === step ? 'step' : undefined}>
             {s.n && <span className="seg-n">{s.n}</span>}<span className="seg-text" data-label={s.label}>{s.label}</span>
           </Link>
         ))}
+        <span className="seg-gap" aria-hidden />
+        {(() => {
+          const body = (
+            <>
+              <span className="nav-next-text">{STEPS.slice(1).map((s) => <span key={s.id} data-on={s === next || undefined}>Next: {s.label}</span>)}</span>
+              {arrow('M6 3.5L10.5 8 6 12.5')}
+            </>
+          );
+          return next ? <Link {...go(next)} className="seg-item nav-btn next">{body}</Link> : <span className="seg-item nav-btn next" aria-disabled="true">{body}</span>;
+        })()}
       </nav>
-      <div className="tb-read">
-        <span>{rows.length} ticked</span><span className="sep">·</span>
-        <span>{rows.filter((r) => r.focus).length} focus</span><span className="sep">·</span>
-        <span>{rows.filter((r) => r.status === 'posted' || r.status === 'live').length} posted</span>
-      </div>
+      <span />
     </header>
   );
 }
@@ -211,7 +224,7 @@ function AppView() {
   const View = { channels: ChannelsStep, plan: PlanStep, track: TrackStep, assets: AssetsStep, gallery: GalleryStep }[step] || ChannelsStep;
   return (
     <main className="main">
-      <Toolbar app={app} step={step} plan={plan} />
+      <Toolbar app={app} step={step} />
       <Scroll className="content" key={`${appId}-${step}`}>
         <div className="page">{plan ? <View app={appId} plan={plan} /> : <div className="placeholder" />}</div>
       </Scroll>
