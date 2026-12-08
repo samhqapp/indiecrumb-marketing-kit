@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAssets, useChannels, useChecks, useSavePlan, useTrack } from './data.js';
+import { useAccounts, useAssets, useChannels, useChecks, useSavePlan, useTrack } from './data.js';
 import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
 import { AccountBox, CropFactory, Issues, LoginBox, RulesRecheck } from './tools.jsx';
-import { DATED, STATUSES, TYPES, assetFits, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
+import { DATED, STATUSES, TIERS, TYPES, assetFits, fit, nextAction, reminders, statusOf, typeRank, warnings } from './rules.js';
 
 const remember = (key, init) => { try { return localStorage.getItem(key) ?? init; } catch { return init; } };
 const store = (key, v) => { try { localStorage.setItem(key, v); } catch {} };
@@ -24,30 +24,122 @@ const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } ca
 
 // ---------- Step 1: pick channels ----------
 const TAB_TYPES = 3;
+const FIT_TEXT = { ok: 'Fits the rules', warn: 'Fits with changes', block: 'Blocked', unknown: 'Rules not checked' };
+const FIT_PATH = {
+  ok: 'M5 8.3l2 2 4-4.3',
+  warn: 'M8 4.8v3.6M8 10.9v.1',
+  block: 'M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4',
+  unknown: 'M5.5 8h5',
+};
+
+// Small rules-fit icon. Hover, focus, or tap shows the reasons.
+function FitIcon({ f, name }) {
+  return (
+    <span className="fit" data-level={f.level}>
+      <button type="button" className="fit-btn" aria-label={`${name}: ${FIT_TEXT[f.level]}. ${f.reasons.join(' ')}`}>
+        <svg viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r="6.4" /><path d={FIT_PATH[f.level]} /></svg>
+      </button>
+      <span className="fit-pop" role="tooltip">
+        <b>{FIT_TEXT[f.level]}</b>
+        <ul>{f.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+      </span>
+    </span>
+  );
+}
+
+// Presets tick or untick many channels at once. Unticks touch only rows with no progress (not started, no post),
+// so a preset never throws away a sent listing or a written post.
+const untouched = (r) => !r || (!r.post && !r.url && !r.posted && (!r.status || r.status === 'not-started'));
+const PRESETS = [
+  { id: 'p0', label: 'Tick every Must post (P0)', tier: true, tick: (c) => c.tier === 'P0' },
+  { id: 'p01', label: 'Tick P0 and P1', tier: true, tick: (c) => c.tier === 'P0' || c.tier === 'P1' },
+  { id: 'dir', label: 'Tick every directory', tick: (c) => c.type === 'Directory' },
+  { id: 'green', label: 'Tick every channel that fits', tick: (c, f) => f.level === 'ok' },
+  { id: 'free', label: 'Untick paid-only channels', untick: (c) => /^paid$/i.test(c.cost || '') },
+  { id: 'blocked', label: 'Untick blocked channels', untick: (c, f) => f.level === 'block' },
+  { id: 'clear', label: 'Untick every channel not started', untick: () => true },
+];
+function presetPatches(p, channels, plan, fits) {
+  const out = {};
+  for (const c of channels) {
+    const r = plan.channels[c.id];
+    if (p.tick && !r?.in && p.tick(c, fits[c.id])) out[c.id] = { in: true, status: r?.status || 'not-started' };
+    if (p.untick && r?.in && untouched(r) && p.untick(c, fits[c.id])) out[c.id] = { in: false, focus: false };
+  }
+  return out;
+}
+
+const DETAIL_LINK = (href, label) => /^(https?:|mailto:)/.test(href || '') && <a className="btn" href={href} target="_blank" rel="noreferrer">{label}</a>;
+
+function ChannelDetails({ ch, row, f, track }) {
+  const link = track?.items?.[ch.id]?.link;
+  return (
+    <div className="ch-more">
+      <div className="ch-more-head">
+        <span className="status"><Dot color={`var(--fit-${f.level})`} />{FIT_TEXT[f.level]}</span>
+        {ch.tier && <span className="muted">{ch.tier} · {TIERS[ch.tier] || ''}</span>}
+        {ch.cadence && <span className="muted">{ch.cadence}</span>}
+        <span className="grow" />
+        {DETAIL_LINK(ch.url, 'Open site')}
+        {DETAIL_LINK(ch.submit_url, 'Submit page')}
+      </div>
+      <Lines items={f.reasons} />
+      <h4 className="ch-more-title">Rules</h4>
+      <Lines items={reminders(ch)} />
+      {row.in && link && <div className="ch-more-row"><span className="acct-label">Tracked link</span><CopyLink link={link} /></div>}
+      {ch.source?.length > 0 && (
+        <div className="ch-more-row">
+          <span className="acct-label">Sources</span>
+          {ch.source.map((s) => <a key={s} className="src-link" href={s} target="_blank" rel="noreferrer">{hostOf(s) + new URL(s).pathname.replace(/\/$/, '')}</a>)}
+        </div>
+      )}
+      <AccountBox ch={ch} />
+      <LoginBox ch={ch} />
+    </div>
+  );
+}
+
 export function ChannelsStep({ app, plan }) {
   const { channels } = useJoined(plan);
   const save = useSavePlan(app);
-  const [type, setType] = useState(() => remember('type-filter', 'All'));
+  const { data: assets = [] } = useAssets(app);
+  const { data: accounts = {} } = useAccounts();
+  const { data: track } = useTrack(app);
+  const tickedCount = channels.filter((c) => plan.channels[c.id]?.in).length;
+  // "Ticked" is the first view, so every channel in the plan shows in one list.
+  const [type, setType] = useState(() => remember('channel-view', Object.values(plan.channels).some((r) => r.in) ? 'Ticked' : 'All'));
   const [q, setQ] = useState('');
+  const [open, setOpen] = useState(null);
   const counts = useMemo(() => Object.fromEntries(TYPES.map((t) => [t, channels.filter((c) => c.type === t).length])), [channels]);
-  const shown = channels.filter((c) => (type === 'All' || c.type === type) && (!q || `${c.name} ${c.url}`.toLowerCase().includes(q.toLowerCase())));
+  const fits = useMemo(() => Object.fromEntries(channels.map((c) => [c.id, fit(c, plan, ownAssets(assets, c.id), accounts[c.id]?.account)])), [channels, plan, assets, accounts]);
+  const inView = (c) => type === 'All' || (type === 'Ticked' ? plan.channels[c.id]?.in : c.type === type);
+  const shown = channels.filter((c) => inView(c) && (!q || `${c.name} ${c.url}`.toLowerCase().includes(q.toLowerCase())));
   const types = [...new Set(channels.map((c) => c.type))].sort((a, b) => typeRank(a) - typeRank(b));
-  const pick = (t) => { setType(t); store('type-filter', t); };
+  const pick = (t) => { setType(t); store('channel-view', t); };
   const more = TYPES.slice(TAB_TYPES).filter((t) => counts[t]).map((t) => ({ id: t, label: t, note: counts[t] }));
+  const hasTier = channels.some((c) => c.tier);
+  const presets = PRESETS.filter((p) => hasTier || !p.tier).map((p) => {
+    const n = Object.keys(presetPatches(p, channels, plan, fits)).length;
+    return { id: p.id, label: p.label, note: n ? `${p.tick ? '+' : '−'}${n}` : '0' };
+  });
+  const runPreset = (id) => { const patches = presetPatches(PRESETS.find((p) => p.id === id), channels, plan, fits); if (Object.keys(patches).length) save.many(patches); };
 
   return (
     <>
       <div className="filters">
         {/* The first types as tabs; the rest sit behind the "…" segment, joined to the strip as its last tab. */}
         <div className="seg small" role="tablist" aria-label="Channel type">
-          {['All', ...TYPES.slice(0, TAB_TYPES)].map((t) => (
-            <button type="button" key={t} role="tab" aria-selected={type === t} className="seg-item" data-on={type === t || undefined} disabled={t !== 'All' && !counts[t]} onClick={() => pick(t)}>
+          {['All', 'Ticked', ...TYPES.slice(0, TAB_TYPES)].map((t) => (
+            <button type="button" key={t} role="tab" aria-selected={type === t} className="seg-item" data-on={type === t || undefined} disabled={t !== 'All' && !(t === 'Ticked' ? tickedCount : counts[t])} onClick={() => pick(t)}>
               <span className="seg-text" data-label={t}>{t}</span>
+              {t === 'Ticked' && <span className="seg-count">{tickedCount}</span>}
             </button>
           ))}
           <Menu label={more.some((o) => o.id === type) ? `More channel types, showing ${type}` : 'More channel types'} button={<span aria-hidden>…</span>} buttonClass="seg-item seg-more"
             on={more.some((o) => o.id === type)} value={type} options={more} onChange={pick} />
         </div>
+        <Menu label="Presets: tick or untick many channels" buttonClass="btn presets-btn" value={null} options={presets} onChange={runPreset}
+          button={<>Presets<svg className="chev" viewBox="0 0 10 16" aria-hidden><path d="M2.5 6L5 3.5 7.5 6M2.5 10L5 12.5 7.5 10" /></svg></>} />
         <input className="field search" type="search" placeholder="Search channels" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {types.map((t) => {
@@ -55,20 +147,31 @@ export function ChannelsStep({ app, plan }) {
         if (!list.length) return null;
         const ticked = list.filter((c) => plan.channels[c.id]?.in).length;
         return (
-          <Section key={t} title={t} note={`${ticked} of ${list.length} ticked`}>
+          <Section key={t} title={t} note={type === 'Ticked' ? `${ticked} ticked` : `${ticked} of ${list.length} ticked`}>
             <div className="group">
               {list.map((c) => {
                 const r = plan.channels[c.id] || {};
+                const isOpen = open === c.id;
+                const toggle = () => setOpen(isOpen ? null : c.id);
                 return (
-                  <div className="row ch-row" key={c.id} data-off={!r.in || undefined}>
-                    <Check on={!!r.in} label={`Post on ${c.name}`} onChange={(v) => save(c.id, v ? { in: true, status: r.status || 'not-started' } : { in: false, focus: false })} />
-                    <div className="ch-main">
-                      <span className="ch-name">{c.name}</span>
-                      <span className="ch-sub">{hostOf(c.url)}</span>
+                  <div className="ch-item" key={c.id} data-open={isOpen || undefined}
+                    onKeyDown={(e) => { if (e.key === 'Escape' && isOpen) { e.stopPropagation(); setOpen(null); e.currentTarget.firstChild.focus(); } }}>
+                    {/* The whole row opens the details; the check box, star, and fit icon keep their own clicks. */}
+                    <div className="row ch-row" data-off={!r.in || undefined} tabIndex={0} aria-expanded={isOpen}
+                      onClick={(e) => { if (!e.target.closest('button, a, input')) toggle(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) toggle(); }}>
+                      <Check on={!!r.in} label={`Post on ${c.name}`} onChange={(v) => save(c.id, v ? { in: true, status: r.status || 'not-started' } : { in: false, focus: false })} />
+                      <div className="ch-main">
+                        <span className="ch-name">{c.name}</span>
+                        <span className="ch-sub">{hostOf(c.url)}{c.tier && <> · {c.tier} {TIERS[c.tier] || ''}</>}</span>
+                      </div>
+                      <FitIcon f={fits[c.id]} name={c.name} />
+                      <span className="ch-type">{c.cost || ''}</span>
+                      <span className="ch-num">{c.members ? `${Intl.NumberFormat('en', { notation: 'compact' }).format(c.members)} members` : ''}</span>
+                      <Star on={!!r.focus} disabled={!r.in} onChange={(v) => save(c.id, { focus: v, follows: undefined })} />
+                      <span className="disclose" aria-hidden><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" /></svg></span>
                     </div>
-                    <span className="ch-type">{c.cost || ''}</span>
-                    <span className="ch-num">{c.members ? `${Intl.NumberFormat('en', { notation: 'compact' }).format(c.members)} members` : ''}</span>
-                    <Star on={!!r.focus} disabled={!r.in} onChange={(v) => save(c.id, { focus: v, follows: undefined })} />
+                    {isOpen && <ChannelDetails ch={c} row={r} f={fits[c.id]} track={track} />}
                   </div>
                 );
               })}

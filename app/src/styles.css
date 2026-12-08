@@ -156,7 +156,6 @@ img.src-icon { object-fit: cover; }
 
 .row { display: grid; align-items: center; gap: 12px; min-height: 44px; padding: 6px 14px; position: relative; }
 .row + .row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--sep); }
-.ch-row { grid-template-columns: 18px minmax(0, 1fr) 92px 120px 24px; }
 .ch-row[data-off] .ch-name { color: var(--text2); }
 .ch-main { display: flex; flex-direction: column; min-width: 0; }
 .ch-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.15s; }
@@ -439,3 +438,42 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
   .recheck-row > .muted { font-size: 12px; }
   .preview-stage > * { inset: 16px 12px 8px; width: calc(100% - 24px); height: calc(100% - 24px); }
 }
+
+/* channels: whole row opens its details; rules-fit icon with its reasons on hover, focus, or tap */
+.ch-row { grid-template-columns: 18px minmax(0, 1fr) 22px 92px 120px 24px 16px; cursor: pointer; border-radius: 8px; }
+.ch-row:focus-visible { background: var(--fill); }
+.ch-row .disclose { width: 16px; height: 16px; color: var(--text3); }
+.ch-row[aria-expanded="true"] .disclose svg { transform: rotate(90deg); }
+.ch-item { position: relative; }
+.ch-item + .ch-item::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--sep); z-index: 1; }
+.ch-more { padding: 0 0 4px; cursor: default; animation: rise 0.16s ease-out both; }
+.ch-more-head { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 2px 14px 10px; }
+.ch-more-head .status { color: var(--text); font-weight: 500; }
+.ch-more-title { margin: 0 14px; font-size: 11px; font-weight: 500; color: var(--text2); }
+.ch-more-title + .lines { border-top: 0; padding-top: 2px; }
+.ch-more-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 14px 10px; padding-top: 8px; border-top: 1px solid var(--sep); min-width: 0; }
+.ch-more-row .link-cell { flex: 1; max-width: 520px; }
+.src-link { color: var(--blue); font-size: 12px; text-decoration: none; }
+.src-link:hover { text-decoration: underline; }
+:root { --fit-ok: var(--green); --fit-warn: var(--orange); --fit-block: var(--red); --fit-unknown: var(--gray); }
+.fit { position: relative; display: grid; place-items: center; }
+.fit[data-level="ok"] { color: var(--fit-ok); }
+.fit[data-level="warn"] { color: var(--fit-warn); }
+.fit[data-level="block"] { color: var(--fit-block); }
+.fit[data-level="unknown"] { color: var(--fit-unknown); }
+.fit-btn { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; display: grid; place-items: center; color: inherit; cursor: help; transition: background-color 0.15s; }
+.fit-btn:hover, .fit-btn:focus-visible { background: var(--fill); }
+.fit-btn svg { width: 16px; height: 16px; }
+.fit-btn circle { fill: currentColor; stroke: none; }
+.fit-btn path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fit[data-level="unknown"] circle { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.fit[data-level="unknown"] path { stroke: currentColor; }
+.fit-pop { position: absolute; z-index: 30; top: calc(100% + 4px); right: -10px; width: 340px; padding: 10px 12px; border-radius: 9px; background: var(--pop); box-shadow: var(--pop-shadow);
+  color: var(--text); font-size: 12px; line-height: 1.45; cursor: default; opacity: 0; visibility: hidden; transform: translateY(-3px); transition: opacity 0.12s, transform 0.12s, visibility 0s 0.12s; }
+.fit:hover .fit-pop, .fit:focus-within .fit-pop { opacity: 1; visibility: visible; transform: none; transition: opacity 0.12s, transform 0.12s; }
+.fit-pop b { display: block; margin-bottom: 4px; font-weight: 600; }
+.fit-pop ul { margin: 0; padding: 0 0 0 14px; }
+.fit-pop li + li { margin-top: 3px; }
+.seg-count { font-size: 11px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.presets-btn { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 14px; border-radius: 999px; }
+.filters > .menu { flex: none; }
