@@ -1,6 +1,8 @@
 // Local dashboard server. Runs on the user's Mac, serves the built React app and a small file API
 // over the marketing folder. Safety: 127.0.0.1 only, Host and Origin checks, a per-run token.
 import http from 'node:http';
+import https from 'node:https';
+import { Readable } from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -99,7 +101,7 @@ const vaultView = (ch, e = {}) => ({ id: e.id, label: e.label || null, login_url
 // Finds an app icon on its website: apple-touch-icon, then other icon links, then /favicon.ico.
 // https on a public address only, 10 s and 2 MB per file. Returns { buf, ext } or null.
 const ICON_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/x-icon': 'ico', 'image/vnd.microsoft.icon': 'ico' };
-export async function findIcon(site, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+export async function findIcon(site, { fetchImpl = safeFetch, lookup = dns.lookup } = {}) {
   const signal = AbortSignal.timeout(20000); // one budget for every hop and every icon link
   const get = async (start) => {
     let u = start;
@@ -108,7 +110,6 @@ export async function findIcon(site, { fetchImpl = fetch, lookup = dns.lookup } 
       if (url.protocol !== 'https:' || url.hostname === 'localhost') return null;
       const host = url.hostname.replace(/^\[|\]$/g, '');
       if (net.isIP(host)) return null; // a page never needs an IP-literal icon link
-      // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
       const addrs = await lookup(host, { all: true });
       if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
       const r = await fetchImpl(u, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit icon' } });
@@ -147,13 +148,36 @@ for (const [a, n] of [['::', 127], ['fc00::', 7], ['fe80::', 10]]) blocked.addSu
 // IPv4-mapped IPv6 (::ffff:7f00:1 or ::ffff:127.0.0.1) is checked as the IPv4 address it maps to.
 const mapped = (ip) => { const m = /^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/i.exec(ip); if (!m) return null; if (m[1]) return m[1]; const a = parseInt(m[2], 16), b = parseInt(m[3], 16); return [a >> 8, a & 255, b >> 8, b & 255].join('.'); };
 export const privateIp = (ip) => { const v4 = net.isIPv4(ip) ? ip : mapped(ip); return v4 ? blocked.check(v4, 'ipv4') : !net.isIPv6(ip) || blocked.check(ip, 'ipv6'); };
+// The default fetch for every outside page: node:http(s) with a lookup that refuses private addresses, so the socket
+// connects to the same IP that passed the check (no DNS rebinding gap). Never follows redirects; fetch-like answer.
+export function safeFetch(u, { signal, headers, lookup = dns.lookup } = {}) {
+  const url = new URL(u);
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(host) && privateIp(host)) return Promise.reject(new Error(`Private address refused: ${host}`));
+  const pinned = (name, opts, cb) => lookup(name, { all: true }).then((addrs) => {
+    if (!addrs.length || addrs.some((a) => privateIp(a.address))) return cb(new Error(`Private address refused: ${name}`));
+    if (opts.all) return cb(null, addrs.map((a) => ({ address: a.address, family: a.family ?? (net.isIPv6(a.address) ? 6 : 4) })));
+    cb(null, addrs[0].address, addrs[0].family ?? (net.isIPv6(addrs[0].address) ? 6 : 4));
+  }, cb);
+  const mod = url.protocol === 'https:' ? https : http;
+  return new Promise((ok, fail) => {
+    const req = mod.request(url, { method: 'GET', headers, signal, lookup: pinned }, (res) => ok({
+      status: res.statusCode,
+      ok: res.statusCode >= 200 && res.statusCode < 300,
+      headers: { get: (n) => { const v = res.headers[n.toLowerCase()]; return v == null ? null : [].concat(v).join(', '); } },
+      body: Readable.toWeb(res),
+    }));
+    req.on('error', fail);
+    req.end();
+  });
+}
 // Reads a response body up to MAX_BYTES; null when it is larger.
 async function readCapped(r) {
   const reader = r.body.getReader(); const parts = []; let size = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > MAX_BYTES) { await reader.cancel(); return null; } parts.push(value); }
   return Buffer.concat(parts);
 }
-export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+export function channelFetch(ch, { fetchImpl = safeFetch, lookup = dns.lookup } = {}) {
   const own = new Set([ch.url, ch.submit_url, ch.rules_url, ...[].concat(ch.source || [])].filter(Boolean));
   const site = siteOf(ch.url);
   const allowed = async (u) => {
@@ -161,7 +185,6 @@ export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}
     const host = new URL(u).hostname.replace(/^\[|\]$/g, '');
     if (host === 'localhost') return false;
     if (net.isIP(host)) return !privateIp(host);
-    // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
     const addrs = await lookup(host, { all: true });
     return addrs.length > 0 && addrs.every((a) => !privateIp(a.address));
   };
@@ -198,7 +221,7 @@ export function channelFetch(ch, { fetchImpl = fetch, lookup = dns.lookup } = {}
 // ---------- Listing check: does a submitted listing page show now? ----------
 // One plain GET (no cookies), at most 3 redirects on the same site, public https only, 10 s, 2 MB.
 // Returns { status, url, text }; an off-site redirect comes back as its 3xx with the target url.
-export async function probeListing(start, { fetchImpl = fetch, lookup = dns.lookup } = {}) {
+export async function probeListing(start, { fetchImpl = safeFetch, lookup = dns.lookup } = {}) {
   const signal = AbortSignal.timeout(10000);
   const site = siteOf(start);
   let u = start;
@@ -206,7 +229,6 @@ export async function probeListing(start, { fetchImpl = fetch, lookup = dns.look
     const url = new URL(u);
     const host = url.hostname.replace(/^\[|\]$/g, '');
     if (url.protocol !== 'https:' || host === 'localhost' || net.isIP(host)) return { status: 0, url: u, text: '' };
-    // shortcut: the address is checked, then fetch resolves again (DNS rebinding gap); pin the IP if this ever fetches user-typed URLs.
     const addrs = await lookup(host, { all: true });
     if (!addrs.length || addrs.some((a) => privateIp(a.address))) return { status: 0, url: u, text: '' };
     const r = await fetchImpl(u, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) marketing-kit listing check' } });

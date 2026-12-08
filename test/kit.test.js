@@ -322,6 +322,19 @@ test('privateIp: mapped IPv6 and private ranges are blocked, public passes', asy
   for (const ip of ['1.1.1.1', '93.184.216.34', '2606:4700::1111', '::ffff:101:101']) assert.ok(!privateIp(ip), ip);
 });
 
+test('safeFetch: a host that resolves to 127.0.0.1 is refused before any connection', async () => {
+  const { safeFetch } = await import('../server/server.js');
+  let hits = 0;
+  const srv = http.createServer((q, r) => { hits++; r.end('secret'); });
+  srv.on('connection', () => hits++);
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const url = `http://rebind.test:${srv.address().port}/`;
+  await assert.rejects(safeFetch(url, { lookup: async () => [{ address: '127.0.0.1', family: 4 }] }), /Private address refused/);
+  await assert.rejects(safeFetch(`http://127.0.0.1:${srv.address().port}/`), /Private address refused/);
+  srv.close();
+  assert.equal(hits, 0);
+});
+
 test('findIcon: a body over 2 MB with no content-length is refused', async () => {
   const { findIcon } = await import('../server/server.js');
   const big = () => new Response(new ReadableStream({ start(c) { for (let i = 0; i < 3; i++) c.enqueue(new Uint8Array(1e6)); c.close(); } }), { headers: { 'content-type': 'image/png' } });
