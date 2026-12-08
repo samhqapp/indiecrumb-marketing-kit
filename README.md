@@ -34,6 +34,17 @@ posts/                  long drafts
 - Turn on desktop alerts to get a notification when a post is due, while the dashboard is open.
 - Files only, no account needed.
 
+## Design
+
+The dashboard uses the IndieCrumb dashboard's look ("IndieCrumb panels", picked 2026-12-08). All of it
+lives in `app/src/styles.css`, so every step and the sidebar get it:
+
+- Dark colors from IndieCrumb: background `#0d0d0e`, sidebar `#111113`, panels `#18181a`, text
+  `#f5f5f7` / `#a1a1a6` / `#7c7c82`, blue `#2997ff`, green `#4cc764`, white hairlines at 7%.
+- Panels: 18 px corners, no shadow, 22 px side padding (`--inset`). Gallery tiles: 12 px corners.
+- Type: 14 px body. Section and sidebar labels are 11 px uppercase gray.
+- Buttons: 30 px tall, 8 px corners, a soft fill with no border; the main action is blue.
+
 ## IndieCrumb (optional, hosted)
 
 [IndieCrumb](https://indiecrumb.samhq.app) adds what must run online: visits and buys per channel
