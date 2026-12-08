@@ -177,39 +177,66 @@ test('rules fetch refuses a redirect to another host and cuts the body at 2 MB',
   await assert.rejects(channelFetch(ch, { lookup, fetchImpl: declared })(ch.rules_url), /larger than 2 MB/);
 });
 
-test('accounts vault: 0600 file, no password in the list, reveal on demand, main accounts refuse a password', async () => {
+test('accounts vault: 0600 file, no password in the list, several logins per channel, main accounts refuse a password', async () => {
   const opened = [];
   const k = await boot(undefined, { opener: (u) => opened.push(u) });
   try {
     const w = { 'content-type': 'application/json', origin: k.base };
-    const put = (id, body) => k.req(`/api/vault/${id}`, { method: 'PUT', headers: w, body: JSON.stringify(body) });
-    const r = await put('alternativeto', { login_url: 'https://alternativeto.net/login', user: 'me@example.com', password: 's3cret-pass', notes: 'marketing login' });
-    assert.equal(r.status, 200);
-    assert.ok(!(await r.text()).includes('s3cret-pass'));
+    const call = (method, p, body = {}) => k.req(`/api/vault/${p}`, { method, headers: w, body: JSON.stringify(body) });
     const file = path.join(k.root, '.indiecrumb', 'accounts.json');
+    const onDisk = () => JSON.parse(fs.readFileSync(file, 'utf8'));
+    const r = await call('POST', 'alternativeto', { label: 'Marketing', login_url: 'https://alternativeto.net/login', user: 'me@example.com', password: 's3cret-pass', notes: 'marketing login' });
+    assert.equal(r.status, 200);
+    const first = JSON.parse(await r.text());
+    assert.ok(!JSON.stringify(first).includes('s3cret-pass'));
+    assert.match(first.id, /^a[0-9a-f]{8}$/);
     assert.equal(fs.statSync(file).mode & 0o777, 0o600);
     assert.equal(fs.statSync(path.dirname(file)).mode & 0o777, 0o700);
     assert.match(fs.readFileSync(path.join(k.root, '.gitignore'), 'utf8'), /^\.indiecrumb\/$/m);
+    const second = await (await call('POST', 'alternativeto', { label: 'Team', user: 'team@example.com', password: 'other-pass' })).json();
     const list = await (await k.req('/api/vault')).text();
-    assert.ok(!list.includes('s3cret-pass'), 'list never holds a password');
+    assert.ok(!list.includes('s3cret-pass') && !list.includes('other-pass'), 'list never holds a password');
     const j = JSON.parse(list);
-    assert.deepEqual(j.accounts.alternativeto, { login_url: 'https://alternativeto.net/login', user: 'me@example.com', notes: 'marketing login', main: false, has_password: true });
+    assert.deepEqual(j.accounts.alternativeto, [
+      { id: first.id, label: 'Marketing', login_url: 'https://alternativeto.net/login', user: 'me@example.com', notes: 'marketing login', main: false, has_password: true },
+      { id: second.id, label: 'Team', login_url: null, user: 'team@example.com', notes: null, main: false, has_password: true },
+    ]);
     assert.ok(['x-twitter', 'linkedin', 'youtube', 'instagram', 'awesome-mac'].every((id) => j.main.includes(id)));
     assert.ok(!j.main.includes('r-macapps'), 'Reddit is main only when marked');
-    assert.deepEqual(await (await k.req('/api/vault/alternativeto/reveal', { method: 'POST', headers: w, body: '{}' })).json(), { password: 's3cret-pass' });
-    await put('alternativeto', { notes: 'edited' });
-    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).alternativeto.password, 's3cret-pass', 'an edit without password keeps it');
-    assert.equal((await put('x-twitter', { user: '@me', password: 'nope' })).status, 400);
-    assert.equal((await put('r-macapps', { main: true, password: 'nope' })).status, 400);
-    await put('r-macos', { user: 'marketing_acct', password: 'reddit-pass' });
-    const main = await (await put('r-macos', { main: true })).json();
-    assert.equal(main.main, true);
-    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))['r-macos'].password, undefined, 'marking main drops the password');
-    assert.equal((await k.req('/api/vault/x-twitter/reveal', { method: 'POST', headers: w, body: '{}' })).status, 404);
-    assert.equal((await k.req('/api/vault/x-twitter/open', { method: 'POST', headers: w, body: '{}' })).status, 200);
+    const reveal = (acct) => call('POST', `alternativeto/${acct}/reveal`);
+    assert.deepEqual(await (await reveal(second.id)).json(), { password: 'other-pass' }, 'reveal gives that login, not the first');
+    assert.deepEqual(await (await reveal(first.id)).json(), { password: 's3cret-pass' });
+    await call('PUT', `alternativeto/${first.id}`, { notes: 'edited' });
+    assert.equal(onDisk().alternativeto[0].password, 's3cret-pass', 'an edit without password keeps it');
+    assert.equal((await call('DELETE', `alternativeto/${first.id}`)).status, 200);
+    assert.deepEqual(onDisk().alternativeto.map((e) => e.id), [second.id], 'delete removes only that login');
+    assert.equal((await reveal(first.id)).status, 404);
+    assert.equal((await call('POST', 'x-twitter', { user: '@me', password: 'nope' })).status, 400);
+    assert.equal((await call('POST', 'r-macapps', { main: true, password: 'nope' })).status, 400);
+    const rd = await (await call('POST', 'r-macos', { user: 'marketing_acct', password: 'reddit-pass' })).json();
+    assert.equal((await (await call('PUT', `r-macos/${rd.id}`, { main: true })).json()).main, true);
+    assert.equal(onDisk()['r-macos'][0].password, undefined, 'marking main drops the password');
+    const xa = await (await call('POST', 'x-twitter', { user: '@me' })).json();
+    assert.equal((await call('POST', `x-twitter/${xa.id}/reveal`)).status, 404);
+    assert.equal((await call('POST', 'x-twitter/open')).status, 200);
     assert.deepEqual(opened, ['https://x.com']);
-    assert.equal((await put('nope-channel', {})).status, 404);
-    assert.equal((await put('alternativeto', { login_url: 'javascript:alert(1)' })).status, 400);
+    assert.equal((await call('POST', 'nope-channel')).status, 404);
+    assert.equal((await call('PUT', 'alternativeto/a0000')).status, 404);
+    assert.equal((await call('PUT', `alternativeto/${second.id}`, { login_url: 'javascript:alert(1)' })).status, 400);
+  } finally { k.done(); }
+});
+
+test('accounts vault: the old one-login-per-channel file reads as a list and upgrades on save', async () => {
+  const k = await boot();
+  try {
+    const dir = path.join(k.root, '.indiecrumb');
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ alternativeto: { user: 'old@example.com', password: 'old-pass' } }), { mode: 0o600 });
+    const j = await (await k.req('/api/vault')).json();
+    assert.deepEqual(j.accounts.alternativeto, [{ id: 'a1', label: null, login_url: null, user: 'old@example.com', notes: null, main: false, has_password: true }]);
+    const w = { 'content-type': 'application/json', origin: k.base };
+    await k.req('/api/vault/alternativeto/a1', { method: 'PUT', headers: w, body: JSON.stringify({ label: 'Old' }) });
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'accounts.json'), 'utf8')).alternativeto, [{ id: 'a1', label: 'Old', password: 'old-pass', user: 'old@example.com' }]);
   } finally { k.done(); }
 });
 

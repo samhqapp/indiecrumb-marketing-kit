@@ -58,10 +58,11 @@ When the user says "start":
 
 ## Log in to a channel
 
-`.indiecrumb/accounts.json` holds one entry per channel id: `login_url`, `user`, `password`, `notes`, and
-`main`. The user fills it in the dashboard. Only this folder's owner can read the file; git ignores it.
+`.indiecrumb/accounts.json` holds a list of logins per channel id. Each login has `id`, `label`, `login_url`,
+`user`, `password`, `notes`, and `main`. The user fills it in the dashboard. Only this folder's owner can read
+the file; git ignores it.
 
-- Read the entry for the channel only when you must log in. Never print, copy, log, or commit a password.
+- Read the channel's logins only when you must log in; pick the one whose `label` fits the task, or ask. Never print, copy, log, or commit a password.
 - Normal (marketing) accounts: log in with your own browser tool, using `login_url`, `user`, and `password`.
 - Main accounts (`main: true`, and always GitHub, X/Twitter, YouTube, Instagram, LinkedIn): never log in.
   They have no saved password. Run `open <login_url or the channel url>` (macOS opens the user's default
@@ -104,6 +105,9 @@ The user's personal API key in `.indiecrumb/key` (made in IndieCrumb > Account >
 dashboard read them. It reaches only the apps the user's IndieCrumb account can open. After the key, the
 setup card asks which IndieCrumb app each folder in `apps/` reads; that choice lives in
 `.indiecrumb/projects.json`. Only the dashboard's local server reads these files.
+
+The hosted dashboard is the superset: every local feature is also there, as a remote control of this kit.
+Online-only features (summaries, counts across channels, scores, the inbox) never go into the local dashboard.
 
 ## Rules
 

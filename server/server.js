@@ -78,16 +78,18 @@ function saveProjects(root, map) {
   fs.writeFileSync(projectsFile(root), JSON.stringify(sorted(map), null, 2) + '\n', { mode: 0o600 });
 }
 
-// ---------- Accounts vault: .indiecrumb/accounts.json, {"<channel id>": {login_url, user, password, notes, main}} ----------
-// Main accounts (the maker's own GitHub, X, YouTube, Instagram, LinkedIn, and a Reddit marked main) open in the
-// default browser for the user; the kit never stores their password.
+// ---------- Accounts vault: .indiecrumb/accounts.json, {"<channel id>": [{id, label, login_url, user, password, notes, main}]} ----------
+// A channel can hold several logins. Main accounts (the maker's own GitHub, X, YouTube, Instagram, LinkedIn, and any
+// login marked main, such as a main Reddit) open in the default browser for the user; the kit never stores their password.
 const MAIN_HOSTS = new Set(['github.com', 'x.com', 'twitter.com', 'youtube.com', 'instagram.com', 'linkedin.com']);
 export const isMainAccount = (ch, entry) => MAIN_HOSTS.has(siteOf(ch?.url) || '') || entry?.main === true;
 const vaultFile = (root) => path.join(root, '.indiecrumb', 'accounts.json');
-export const readVault = (root) => readJSON(vaultFile(root), {});
+// The first vault held one login object per channel; read it as a list of one (id "a1"). The next save writes the list.
+export const readVault = (root) => Object.fromEntries(Object.entries(readJSON(vaultFile(root), {}))
+  .map(([ch, v]) => [ch, Array.isArray(v) ? v : v && typeof v === 'object' ? [{ id: 'a1', ...v }] : []]));
 const saveVault = (root, v) => writePrivate(root, 'accounts.json', JSON.stringify(sorted(v), null, 2) + '\n');
 // What the list route sends: never the password, only whether one is saved.
-const vaultView = (ch, e = {}) => ({ login_url: e.login_url || null, user: e.user || null, notes: e.notes || null, main: isMainAccount(ch, e), has_password: !!e.password && !isMainAccount(ch, e) });
+const vaultView = (ch, e = {}) => ({ id: e.id, label: e.label || null, login_url: e.login_url || null, user: e.user || null, notes: e.notes || null, main: isMainAccount(ch, e), has_password: !!e.password && !isMainAccount(ch, e) });
 
 // Finds an app icon on its website: apple-touch-icon, then other icon links, then /favicon.ico.
 // https on a public address only, 10 s and 2 MB per file. Returns { buf, ext } or null.
@@ -234,23 +236,35 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
 
   function vaultList() {
     const v = readVault(root);
-    const chs = channels();
-    return { accounts: Object.fromEntries(Object.entries(v).map(([id, e]) => [id, vaultView(channelById(id), e)])), main: chs.filter((c) => isMainAccount(c)).map((c) => c.id) };
+    return { accounts: Object.fromEntries(Object.entries(v).map(([id, list]) => [id, list.map((e) => vaultView(channelById(id), e))])), main: channels().filter((c) => isMainAccount(c)).map((c) => c.id) };
   }
-  function vaultSet(id, body) {
+  // Adds a login (no acct) or edits one. A field left out keeps its old value; an empty one clears it.
+  function vaultSet(id, acct, body) {
     const ch = channelById(id);
     const v = readVault(root);
-    const old = v[id] || {};
+    const list = v[id] || [];
+    const old = acct ? list.find((e) => e.id === acct) : { id: `a${crypto.randomBytes(4).toString('hex')}` };
+    if (!old) return [404, { error: 'unknown login' }];
     const str = (k) => (body[k] === undefined ? old[k] : String(body[k] ?? '').trim() || undefined);
-    const e = { login_url: str('login_url'), user: str('user'), notes: str('notes'), main: body.main === undefined ? old.main : body.main === true || undefined, password: body.password === undefined ? old.password : String(body.password || '') || undefined };
+    const e = { id: old.id, label: str('label'), login_url: str('login_url'), user: str('user'), notes: str('notes'), main: body.main === undefined ? old.main : body.main === true || undefined, password: body.password === undefined ? old.password : String(body.password || '') || undefined };
     if (e.login_url && !/^https?:\/\//.test(e.login_url)) return [400, { error: 'The login link must start with https://' }];
     if (isMainAccount(ch, e)) {
       if (body.password) return [400, { error: 'This is a main account. It opens in your own browser, and the kit never stores its password.' }];
-      delete e.password; // marking an account main drops a saved password
+      delete e.password; // marking a login main drops a saved password
     }
-    v[id] = JSON.parse(JSON.stringify(e)); // drops undefined fields
+    const clean = JSON.parse(JSON.stringify(e)); // drops undefined fields
+    v[id] = acct ? list.map((x) => (x.id === acct ? clean : x)) : [...list, clean];
     saveVault(root, v);
-    return [200, vaultView(ch, v[id])];
+    return [200, vaultView(ch, clean)];
+  }
+  function vaultDelete(id, acct) {
+    const v = readVault(root);
+    const list = v[id] || [];
+    if (!list.some((e) => e.id === acct)) return [404, { error: 'unknown login' }];
+    v[id] = list.filter((e) => e.id !== acct);
+    if (!v[id].length) delete v[id];
+    saveVault(root, v);
+    return [200, { deleted: acct }];
   }
 
   // Per channel: the tracked link (site + ?ref=<channel id>), status, listing URL, date, and IndieCrumb counts.
@@ -499,13 +513,18 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
       }
       if ((m = p.match(/^\/api\/track\/([a-z0-9-]+)$/))) return appIds().includes(m[1]) ? send(res, 200, await track(m[1])) : send(res, 404, { error: 'unknown app' });
       if (p === '/api/vault') return send(res, 200, vaultList());
-      if ((m = p.match(/^\/api\/vault\/([a-z0-9-]+)(\/reveal|\/open)?$/))) {
-        const ch = channelById(m[1]);
+      // /api/vault/<channel> (POST adds a login, /open opens the channel), /api/vault/<channel>/<login>[/reveal|/open]
+      if ((m = p.match(/^\/api\/vault\/([a-z0-9-]+)(?:\/(a[a-z0-9]{1,16}))?(\/reveal|\/open)?$/))) {
+        const [, chId, acct, act] = m;
+        const ch = channelById(chId);
         if (!ch) return send(res, 404, { error: 'unknown channel' });
-        const e = readVault(root)[m[1]];
-        if (!m[2] && req.method === 'PUT') { const [code, body] = vaultSet(m[1], await readBody(req)); return send(res, code, body); }
-        if (m[2] === '/reveal' && req.method === 'POST') return e?.password && !isMainAccount(ch, e) ? send(res, 200, { password: e.password }) : send(res, 404, { error: 'No password saved for this account.' });
-        if (m[2] === '/open' && req.method === 'POST') {
+        const e = acct && (readVault(root)[chId] || []).find((x) => x.id === acct);
+        if (acct && !e) return send(res, 404, { error: 'unknown login' });
+        if (!acct && !act && req.method === 'POST') { const [code, body] = vaultSet(chId, null, await readBody(req)); return send(res, code, body); }
+        if (acct && !act && req.method === 'PUT') { const [code, body] = vaultSet(chId, acct, await readBody(req)); return send(res, code, body); }
+        if (acct && !act && req.method === 'DELETE') { const [code, body] = vaultDelete(chId, acct); return send(res, code, body); }
+        if (acct && act === '/reveal' && req.method === 'POST') return e.password && !isMainAccount(ch, e) ? send(res, 200, { password: e.password }) : send(res, 404, { error: 'No password saved for this login.' });
+        if (act === '/open' && req.method === 'POST') {
           const url = e?.login_url || ch.url;
           if (!/^https?:\/\//.test(url || '')) return send(res, 400, { error: 'No login link for this account.' });
           opener(url);
