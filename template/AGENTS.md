@@ -77,6 +77,9 @@ Run it again when the app, its site, or `channels.json` changes.
 
 ## Write and post
 
+0. Before any work on a channel, check whether we already posted there: the row's `status` and `url` in
+   `plan.json`, and the live channel or profile itself (for example the app's own YouTube channel). Never
+   post twice. A sibling channel is its own row: a YouTube video does not count as a YouTube Shorts post.
 1. Before you post anywhere, read that channel's `rules` and `checked` date. If `checked` is older than
    30 days or empty, read the channel's own rules page again and update the entry and its `checked` date.
    Never guess a rule.
@@ -104,6 +107,26 @@ the file; git ignores it.
   They have no saved password. Run `open <login_url or the channel url>` (macOS opens the user's default
   browser), tell the user what to do there, and wait. Reddit is main only when the user marks it so; use the
   separate marketing Reddit account for everything else.
+- Optional KeePassXC (`create-indiecrumb-marketing keepass` makes the vault): the vault is `INDIECRUMB_VAULT`
+  or `.indiecrumb/vault.kdbx`. The kit keeps passwords there under the group `IndieCrumb Marketing/<channel>/<login id>`
+  and touches no other group; `accounts.json` then holds no password, only `kdbx: true`. Read a secret with
+  `keepassxc-cli show -s -a Password <vault> "<entry>"` (master password on stdin) only when you log in; never
+  write it to a file. Passkeys stay in KeePassXC and its browser extension; a login only records `passkey: true`.
+  Without `keepassxc-cli` or the vault, passwords stay in `accounts.json`.
+
+## Channel agents
+
+The Plan step's "Do it for me" button gives each channel its own agent in its own terminal tab (an Orca tab
+when the dashboard runs inside Orca, else a new Terminal window). The kit writes
+`apps/<app>/channels/<channel>/PROMPT.md` and the agent starts from it. "Copy prompt" copies the same
+start line for any other agent. When the channel's work is done (or a step changes), the agent reports back:
+
+```sh
+node <kit>/bin/kit.js report <app> <channel> <status> [url] [next]
+```
+
+That calls the running dashboard (address and token in `.indiecrumb/server.json`), which writes `plan.json`
+and shows it at once. If the dashboard is not running, edit the row in `plan.json` yourself.
 
 ## Browser
 
@@ -147,6 +170,8 @@ Online-only features (summaries, counts across channels, scores, the inbox) neve
 
 ## Rules
 
+- Before any work on a channel, check whether we already posted there (`plan.json` status and url, and
+  the live channel or profile). Never post twice.
 - The user clicks every Submit and Post. You fill forms; you never send them.
 - Never read, print, or commit `.indiecrumb/key`. It is in `.gitignore`.
 - One fact per rule line in `channels.json`, with the source URL and the date checked.

@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createKitServer } from '../server/server.js';
+import { createKitServer, writePrivate } from '../server/server.js';
+import * as kp from '../lib/keepass.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(KIT, 'package.json'), 'utf8')).version;
@@ -41,19 +42,37 @@ export async function start(target) {
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`The dashboard is not built. Run "npm install && npm run build" in ${KIT}.`);
   const { server, token } = createKitServer({ root, dist });
   const port = await listen(server, PORT);
+  // Channel agents read this to report back (owner-only file, git-ignored).
+  writePrivate(root, 'server.json', JSON.stringify({ url: `http://127.0.0.1:${port}`, cookie: `ickit_${port}=${token}` }) + '\n');
   // The only place the token is printed. The IndieCrumb key is never printed.
   console.log(`Marketing dashboard for ${path.basename(root)}:\n  http://127.0.0.1:${port}/?t=${token}\nKeep this running. Ctrl-C stops it.`);
   return server;
 }
 
-const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+// A channel agent reports to the running dashboard: report <app> <channel> <status> [url] [next].
+export async function report(root, [app, channel, status, url, next]) {
+  const s = JSON.parse(fs.readFileSync(path.join(root, '.indiecrumb', 'server.json'), 'utf8'));
+  const body = JSON.stringify({ status, ...(url && { url }), ...(next && { next }) });
+  const r = await fetch(`${s.url}/api/plan/${app}/${channel}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Origin: s.url, Cookie: s.cookie }, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `The dashboard answered ${r.status}. Is it running?`);
+  return j;
+}
+
+const isMain =process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const [cmd, arg] = process.argv.slice(2);
   try {
     if (cmd === 'start') await start(arg || '.');
+    else if (cmd === 'report') console.log(JSON.stringify(await report(process.cwd(), process.argv.slice(3))));
+    else if (cmd === 'keepass') {
+      if (!(await kp.hasCli())) throw new Error('Install KeePassXC first (it brings keepassxc-cli).');
+      if (fs.existsSync(kp.kdbxFile(path.resolve(arg || '.')))) console.log(`Already set up: ${kp.kdbxFile(path.resolve(arg || '.'))}`);
+      else { await kp.create(path.resolve(arg || '.')); console.log(`Made ${kp.kdbxFile(path.resolve(arg || '.'))}. New passwords go there.`); }
+    }
     else if (cmd && !cmd.startsWith('-')) {
       const dir = create(cmd);
       console.log(`Made ${dir}\nNext: open that folder with your coding agent (Claude Code, Codex, Cursor) and say "start".`);
-    } else console.log('Usage:\n  npm create indiecrumb-marketing <folder>\n  create-indiecrumb-marketing start [folder]');
+    } else console.log('Usage:\n  npm create indiecrumb-marketing <folder>\n  create-indiecrumb-marketing start [folder]\n  create-indiecrumb-marketing report <app> <channel> <status> [url] [next]\n  create-indiecrumb-marketing keepass [folder]   (optional KeePassXC vault)');
   } catch (e) { console.error(e.message); process.exit(1); }
 }

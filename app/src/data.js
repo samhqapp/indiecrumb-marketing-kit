@@ -32,6 +32,7 @@ export const local = {
   revealLogin: (ch, id) => sendJSON('POST', `/api/vault/${ch}/${id}/reveal`, {}),
   openLogin: (ch, id) => sendJSON('POST', id ? `/api/vault/${ch}/${id}/open` : `/api/vault/${ch}/open`, {}),
   makeCrops: (app, body) => sendJSON('POST', `/api/crops/${app}`, body),
+  launchAgent: (app, channel, copy) => sendJSON('POST', '/api/agent/launch', { app, channel, copy }),
 };
 
 export const hosted = {
@@ -44,7 +45,8 @@ export const useKitState = () => useQuery({ queryKey: ['state'], queryFn: local.
 export const useApps = () => useQuery({ queryKey: ['apps'], queryFn: local.apps });
 export const useChannels = () => useQuery({ queryKey: ['channels'], queryFn: local.channels });
 export const useAssets = (app) => useQuery({ queryKey: ['assets', app], queryFn: () => local.assets(app) });
-export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app });
+// Channel agents write plan.json through the server while the dashboard is open, so re-read it every few seconds.
+export const usePlan = (app) => useQuery({ queryKey: ['plan', app], queryFn: () => local.plan(app), enabled: !!app, refetchInterval: 4000 });
 // The agent writes match.json while the dashboard is open, so re-read it every few seconds (a small local file).
 export const useMatch = (app) => useQuery({ queryKey: ['match', app], queryFn: () => local.match(app), enabled: !!app, refetchInterval: 4000 });
 export const useProjects =(on) => useQuery({ queryKey: ['projects'], queryFn: hosted.projects, enabled: on });

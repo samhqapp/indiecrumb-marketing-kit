@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAccounts, useAssets, useChannels, useChecks, useKitState, useMatch, useSavePlan, useTrack } from './data.js';
+import { local, useAccounts, useAssets, useChannels, useChecks, useKitState, useMatch, useSavePlan, useTrack } from './data.js';
 import { Check, Dot, Field, Menu, Section, Star } from './ui.jsx';
 import { AccountBox, CropFactory, Issues, LoginBox, RulesRecheck } from './tools.jsx';
 import { DATED, PICKS, STATUSES, TIERS, TYPES, VERDICTS, assetFits, fit, nextAction, pickCount, pickPatches, reminders, statusOf, typeRank, verdictOf, warnings } from './rules.js';
@@ -243,9 +243,35 @@ function StatusLabel({ status }) {
   return <span className="status"><Dot color={s.color} hollow={s.hollow} />{s.label}</span>;
 }
 
+// One agent per channel, in its own terminal tab. It checks for an earlier post, makes the assets, shows a
+// preview, guides the login, and reports the status back here. "Copy prompt" is the same start line for any agent.
+function AgentButtons({ app, id }) {
+  const [state, setState] = useState(''); // '', 'opening', 'opened', 'copied', or an error
+  const flash = (s) => { setState(s); setTimeout(() => setState(''), 2500); };
+  const launch = async () => {
+    setState('opening');
+    try { const r = await local.launchAgent(app, id); flash(r.opened ? 'opened' : 'No terminal opened. Use Copy prompt.'); } catch (x) { flash(x.message); }
+  };
+  const copy = async () => {
+    try { const r = await local.launchAgent(app, id, true); await navigator.clipboard.writeText(r.start); flash('copied'); } catch (x) { flash(x.message); }
+  };
+  const err = state && !['opening', 'opened', 'copied'].includes(state);
+  return (
+    <div className="agent-row">
+      <button type="button" className="btn primary" onClick={launch} disabled={state === 'opening'}
+        title="Opens a new terminal tab with an agent for this channel. It checks for an earlier post, makes the assets, shows you a preview, guides you through the login, and reports back here.">
+        <span className="swap"><span data-on={state !== 'opened' || undefined}>Do it for me</span><span data-on={state === 'opened' || undefined}>Tab opened</span></span>
+      </button>
+      <button type="button" className="btn" onClick={copy} title="Copies the start line for your own coding agent (Claude Code, Codex, Cursor)">
+        <span className="swap"><span data-on={state !== 'copied' || undefined}>Copy prompt</span><span data-on={state === 'copied' || undefined}>Prompt copied</span></span>
+      </button>
+      {err && <span className="agent-err">{state}</span>}
+    </div>
+  );
+}
+
 export function PlanStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
-  const { data: assets = [] } = useAssets(app);
   const { data: checks = {} } = useChecks(app);
   const save = useSavePlan(app);
   const followers = rows.filter((r) => !r.row.focus);
@@ -268,9 +294,7 @@ export function PlanStep({ app, plan }) {
               <label className="form-row top"><span>Body</span><Field multiline rows={6} value={row.post?.body} placeholder="Post text" onSave={(v) => save(id, { post: { ...row.post, body: v || undefined } })} /></label>
             </div>
             <Issues items={checks[id]} />
-            <AccountBox ch={ch} />
-            <LoginBox ch={ch} />
-            <Lines items={[...reminders(ch), ...assetFits(ch, ownAssets(assets, id)).map(fitText)]} />
+            <AgentButtons app={app} id={id} />
           </div>
         ))}
       </Section>
@@ -293,9 +317,7 @@ export function PlanStep({ app, plan }) {
                 <SubmitLink ch={ch} issues={checks[id]} />
               </div>
               <Issues items={checks[id]} />
-              <AccountBox ch={ch} />
-              <LoginBox ch={ch} />
-              <Lines items={[...reminders(ch), ...assetFits(ch, ownAssets(assets, id)).map(fitText)]} />
+              <AgentButtons app={app} id={id} />
             </div>
           );
         })}

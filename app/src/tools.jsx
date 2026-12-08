@@ -103,6 +103,7 @@ function LoginRow({ ch, login, mainChannel, onErr }) {
         {!mainChannel && (
           <label className="acct-f"><Check on={login.main} label="Main account" onChange={(v) => save({ main: v })} /><span className="muted">Main account</span></label>
         )}
+        <label className="acct-f" title="The passkey stays in KeePassXC and its browser extension. The kit only notes that it is there."><Check on={login.passkey} label="Passkey in vault" onChange={(v) => save({ passkey: v })} /><span className="muted">Passkey in vault</span></label>
         <span className="grow" />
         {login.main && <button type="button" className="btn primary" onClick={open}>Open in your browser</button>}
         <button type="button" className={sure ? 'btn danger' : 'btn'} onClick={del}>{sure ? 'Delete this login' : 'Delete'}</button>
@@ -134,7 +135,7 @@ export function LoginBox({ ch }) {
     <div className="logins">
       <div className="logins-head">
         <span className="acct-label">{logins.length > 1 ? 'Logins' : 'Login'}</span>
-        <span className="muted">{logins.length ? 'Saved on this Mac only, in .indiecrumb/accounts.json' : mainChannel ? '' : 'None saved yet'}</span>
+        <span className="muted">{logins.length ? 'Saved on this Mac only, in .indiecrumb/ (passwords in KeePassXC when set up)' : mainChannel ? '' : 'None saved yet'}</span>
         <span className="grow" />
         <button type="button" className="btn" onClick={add}>Add login</button>
       </div>

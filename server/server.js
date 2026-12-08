@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { checkPost } from '../lib/check.js';
 import { accountReady, parseNeeds } from '../lib/accounts.js';
 import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
+import * as kp from '../lib/keepass.js';
 
 const ID = /^[a-z0-9-]+$/;
 const KEY = /^ic_uk_[0-9a-f]{48}$/; // IndieCrumb personal API key: "ic_uk_" + 24 random bytes as hex
@@ -18,6 +19,9 @@ const IC_API = process.env.INDIECRUMB_API || 'https://crumb.samhq.app';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.webm': 'video/webm', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.ico': 'image/x-icon' };
 const STATUS_DONE = new Set(['posted', 'live', 'rejected', 'skipped']);
 const STATUS_LIVE = new Set(['posted', 'live']);
+const STATUSES = new Set(['not-started', 'draft', 'previewed', 'signed-up', 'submitted', 'posted', 'live', 'rejected', 'skipped']);
+const DATED = new Set(['submitted', 'posted', 'live']); // statuses that set "posted" when it is empty
+const KIT = fileURLToPath(new URL('..', import.meta.url));
 
 const readJSON = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -54,7 +58,7 @@ function imageSize(file) {
 export function keyHint(key) { return key ? `ic_uk_…${key.slice(-4)}` : null; }
 
 // Writes a file in .indiecrumb/ owner-only (folder 0700, file 0600) and keeps the folder out of git.
-function writePrivate(root, name, text) {
+export function writePrivate(root, name, text) {
   const dir = path.join(root, '.indiecrumb');
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   fs.chmodSync(dir, 0o700);
@@ -90,7 +94,7 @@ export const readVault = (root) => Object.fromEntries(Object.entries(readJSON(va
   .map(([ch, v]) => [ch, Array.isArray(v) ? v : v && typeof v === 'object' ? [{ id: 'a1', ...v }] : []]));
 const saveVault = (root, v) => writePrivate(root, 'accounts.json', JSON.stringify(sorted(v), null, 2) + '\n');
 // What the list route sends: never the password, only whether one is saved.
-const vaultView = (ch, e = {}) => ({ id: e.id, label: e.label || null, login_url: e.login_url || null, user: e.user || null, notes: e.notes || null, main: isMainAccount(ch, e), has_password: !!e.password && !isMainAccount(ch, e) });
+const vaultView = (ch, e = {}) => ({ id: e.id, label: e.label || null, login_url: e.login_url || null, user: e.user || null, notes: e.notes || null, main: isMainAccount(ch, e), has_password: !!(e.password || e.kdbx) && !isMainAccount(ch, e), passkey: !!e.passkey });
 
 // Finds an app icon on its website: apple-touch-icon, then other icon links, then /favicon.ico.
 // https on a public address only, 10 s and 2 MB per file. Returns { buf, ext } or null.
@@ -197,7 +201,20 @@ const GUIDE = fileURLToPath(new URL('../template/AGENTS.md', import.meta.url));
 // `open <url>` on macOS opens the user's default browser.
 const openInBrowser = (url) => execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
 
-export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon }) {
+// Opens a channel agent's tab without taking focus: an Orca tab when the kit runs inside Orca (in the folder's
+// worktree, else the one the kit was started from), else a Terminal window (open -g). Resolves where it opened.
+const tryRun = (cmd, args) => new Promise((ok) => execFile(cmd, args, { timeout: 15000 }, (e) => ok(!e)));
+export async function launchTab({ title, script, cwd }) {
+  if (process.env.ORCA_WORKTREE_ID) {
+    const args = ['terminal', 'create', '--title', title, '--command', `zsh '${script.replace(/'/g, `'\\''`)}'`, '--keep-open', '--json'];
+    if (await tryRun('orca', [...args, '--worktree', `path:${cwd}`])) return 'orca';
+    if (await tryRun('orca', args)) return 'orca';
+  }
+  if (process.platform === 'darwin' && (await tryRun('open', ['-g', '-a', 'Terminal', script]))) return 'terminal';
+  return null;
+}
+
+export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon, launcher = launchTab }) {
   const appsDir = path.join(root, 'apps');
   const planFile = (app) => path.join(appsDir, app, 'plan.json');
   const readPlan = (app) => readJSON(planFile(app), { app, channels: {} });
@@ -243,28 +260,38 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     return { accounts: Object.fromEntries(Object.entries(v).map(([id, list]) => [id, list.map((e) => vaultView(channelById(id), e))])), main: channels().filter((c) => isMainAccount(c)).map((c) => c.id) };
   }
   // Adds a login (no acct) or edits one. A field left out keeps its old value; an empty one clears it.
-  function vaultSet(id, acct, body) {
+  // With .indiecrumb/accounts.kdbx and keepassxc-cli, a new password goes to KeePassXC and the login gets kdbx: true.
+  const useKdbx = async () => fs.existsSync(kp.kdbxFile(root)) && (await kp.hasCli());
+  const kdbxEntry = kp.entryPath;
+  async function vaultSet(id, acct, body) {
     const ch = channelById(id);
     const v = readVault(root);
     const list = v[id] || [];
     const old = acct ? list.find((e) => e.id === acct) : { id: `a${crypto.randomBytes(4).toString('hex')}` };
     if (!old) return [404, { error: 'unknown login' }];
     const str = (k) => (body[k] === undefined ? old[k] : String(body[k] ?? '').trim() || undefined);
-    const e = { id: old.id, label: str('label'), login_url: str('login_url'), user: str('user'), notes: str('notes'), main: body.main === undefined ? old.main : body.main === true || undefined, password: body.password === undefined ? old.password : String(body.password || '') || undefined };
+    const e = { id: old.id, label: str('label'), login_url: str('login_url'), user: str('user'), notes: str('notes'), main: body.main === undefined ? old.main : body.main === true || undefined, password: body.password === undefined ? old.password : String(body.password || '') || undefined, kdbx: old.kdbx, passkey: body.passkey === undefined ? old.passkey : body.passkey === true || undefined };
     if (e.login_url && !/^https?:\/\//.test(e.login_url)) return [400, { error: 'The login link must start with https://' }];
     if (isMainAccount(ch, e)) {
       if (body.password) return [400, { error: 'This is a main account. It opens in your own browser, and the kit never stores its password.' }];
       delete e.password; // marking a login main drops a saved password
+      if (e.kdbx) { await kp.removePassword(root, kdbxEntry(id, e.id)); delete e.kdbx; }
+    } else if ((body.password !== undefined || e.password) && (e.kdbx || (await useKdbx()))) { // also moves an old plain password in
+      if (e.password) { await kp.setPassword(root, kdbxEntry(id, e.id), e.user, e.password); e.kdbx = true; }
+      else if (e.kdbx) { await kp.removePassword(root, kdbxEntry(id, e.id)); delete e.kdbx; }
+      delete e.password;
     }
     const clean = JSON.parse(JSON.stringify(e)); // drops undefined fields
     v[id] = acct ? list.map((x) => (x.id === acct ? clean : x)) : [...list, clean];
     saveVault(root, v);
     return [200, vaultView(ch, clean)];
   }
-  function vaultDelete(id, acct) {
+  async function vaultDelete(id, acct) {
     const v = readVault(root);
     const list = v[id] || [];
-    if (!list.some((e) => e.id === acct)) return [404, { error: 'unknown login' }];
+    const e = list.find((x) => x.id === acct);
+    if (!e) return [404, { error: 'unknown login' }];
+    if (e.kdbx) await kp.removePassword(root, kdbxEntry(id, acct));
     v[id] = list.filter((e) => e.id !== acct);
     if (!v[id].length) delete v[id];
     saveVault(root, v);
@@ -434,6 +461,74 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
     return [200, { id: app }];
   }
 
+  // ---------- Channel agents: one agent per channel, in its own terminal tab, reporting back with PATCH ----------
+  // Writes apps/<app>/channels/<id>/PROMPT.md (the full brief) and agent.command (starts the agent on it).
+  function prepareAgent(app, id) {
+    const ch = channelById(id);
+    const plan = readPlan(app);
+    const row = plan.channels?.[id] || {};
+    const focus = row.focus ? null : plan.channels?.[row.follows];
+    const rel = `apps/${app}/channels/${id}`;
+    const dir = path.join(root, rel);
+    const assets = fs.existsSync(path.join(appsDir, app, 'assets')) ? `apps/${app}/assets/ (this channel's crops go in apps/${app}/assets/crops/${id}/)` : `${rel}/`;
+    const report = `node ${JSON.stringify(path.join(KIT, 'bin', 'kit.js'))} report ${app} ${id} <status> [url] ["next step"]`;
+    const prompt = `# ${ch.name} for ${plan.name || app}
+
+You are the channel agent for **${ch.name}** (channel id \`${id}\`) for the app ${plan.name || app} (app id \`${app}\`${plan.site ? `, site ${plan.site}` : ''}).
+Work in ${root}. Follow its AGENTS.md. Your notes and drafts for this channel go in ${rel}/.
+
+## 1. Already posted?
+
+Before anything else, check whether we already posted here. Plan row now: status \`${row.status || 'not-started'}\`${row.url ? `, url ${row.url}` : ''}${row.posted ? `, posted ${row.posted}` : ''}.
+Also look at the live channel or profile (${ch.url || 'the channel site'}). A sibling channel is its own row: a YouTube video is not a YouTube Shorts post.
+If it is already posted, report it (step 5) and stop. Never post twice.
+
+## 2. Rules
+
+The channel entry from channels/channels.json:
+
+\`\`\`json
+${JSON.stringify(ch, null, 2)}
+\`\`\`
+
+If \`checked\` is empty or older than 30 days, read the channel's rules page again first. Never guess a rule.
+
+## 3. Post and assets
+
+Plan row:
+
+\`\`\`json
+${JSON.stringify(row, null, 2)}
+\`\`\`
+${focus ? `\nIt follows the focus post of \`${row.follows}\`:\n\n\`\`\`json\n${JSON.stringify(focus.post || {}, null, 2)}\n\`\`\`\n` : ''}
+Assets live in ${assets}. Make or refine what this channel needs (sizes, crops, video length from the rules).
+Discuss the post and the assets with the owner here and refine them until the owner is happy.
+Show a post preview (drawn like the real site) before anything is posted.
+
+## 4. Log in and post
+
+Logins for this channel are in .indiecrumb/accounts.json under \`${id}\` (see "Log in to a channel" in AGENTS.md). Never print a password.
+Main accounts (GitHub, X, YouTube, Instagram, LinkedIn, a main Reddit): open the login page in the owner's browser and guide the owner through it step by step.
+Never post or submit without the owner's explicit OK.
+
+## 5. Report back
+
+After every status change (draft, signed-up, submitted, posted, live, rejected), tell the dashboard:
+
+    ${report}
+
+Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows it at once.
+`;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'PROMPT.md'), prompt);
+    const start = `Read ${rel}/PROMPT.md and do what it says.`;
+    const q = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
+    const script = path.join(dir, 'agent.command');
+    fs.writeFileSync(script, `#!/bin/zsh\ncd ${q(root)} || exit 1\nprintf '\\e]1;%s\\a' ${q(id)}\nexec claude --dangerously-skip-permissions ${q(start)}\n`, { mode: 0o755 });
+    fs.chmodSync(script, 0o755);
+    return { dir: rel, start, script };
+  }
+
   const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
   const readBody = (req) => new Promise((ok, fail) => { let s = ''; req.on('data', (c) => { s += c; if (s.length > 1e6) { fail(new Error('too big')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { fail(e); } }); });
   const serveFile = (res, base, rel, fallback) => {
@@ -524,10 +619,13 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
         if (!ch) return send(res, 404, { error: 'unknown channel' });
         const e = acct && (readVault(root)[chId] || []).find((x) => x.id === acct);
         if (acct && !e) return send(res, 404, { error: 'unknown login' });
-        if (!acct && !act && req.method === 'POST') { const [code, body] = vaultSet(chId, null, await readBody(req)); return send(res, code, body); }
-        if (acct && !act && req.method === 'PUT') { const [code, body] = vaultSet(chId, acct, await readBody(req)); return send(res, code, body); }
-        if (acct && !act && req.method === 'DELETE') { const [code, body] = vaultDelete(chId, acct); return send(res, code, body); }
-        if (acct && act === '/reveal' && req.method === 'POST') return e.password && !isMainAccount(ch, e) ? send(res, 200, { password: e.password }) : send(res, 404, { error: 'No password saved for this login.' });
+        if (!acct && !act && req.method === 'POST') { const [code, body] = await vaultSet(chId, null, await readBody(req)); return send(res, code, body); }
+        if (acct && !act && req.method === 'PUT') { const [code, body] = await vaultSet(chId, acct, await readBody(req)); return send(res, code, body); }
+        if (acct && !act && req.method === 'DELETE') { const [code, body] = await vaultDelete(chId, acct); return send(res, code, body); }
+        if (acct && act === '/reveal' && req.method === 'POST') {
+          if (isMainAccount(ch, e) || !(e.password || e.kdbx)) return send(res, 404, { error: 'No password saved for this login.' });
+          return send(res, 200, { password: e.kdbx ? await kp.getPassword(root, kdbxEntry(chId, acct)) : e.password });
+        }
         if (act === '/open' && req.method === 'POST') {
           const url = e?.login_url || ch.url;
           if (!/^https?:\/\//.test(url || '')) return send(res, 400, { error: 'No login link for this account.' });
@@ -569,6 +667,30 @@ export function createKitServer({ root, dist, token = crypto.randomBytes(24).toS
         fs.mkdirSync(path.dirname(planFile(m[1])), { recursive: true });
         fs.writeFileSync(planFile(m[1]), JSON.stringify(sorted(body), null, 2) + '\n');
         return send(res, 200, readPlan(m[1]));
+      }
+      // A channel agent reports back: {status, url, next}. Only these three fields change.
+      if ((m = p.match(/^\/api\/plan\/([a-z0-9-]+)\/([a-z0-9-]+)$/)) && req.method === 'PATCH') {
+        const [, app, id] = m;
+        if (!appIds().includes(app)) return send(res, 404, { error: 'unknown app' });
+        const { status, url: link, next } = await readBody(req);
+        if (status !== undefined && !STATUSES.has(status)) return send(res, 400, { error: `status must be one of ${[...STATUSES].join(', ')}` });
+        if (link !== undefined && link !== null && !/^https:\/\/\S+$/.test(link)) return send(res, 400, { error: 'url must start with https://' });
+        const plan = readPlan(app);
+        const row = { ...(plan.channels?.[id] || { in: true }) };
+        if (status !== undefined) { row.status = status; if (DATED.has(status) && !row.posted) row.posted = today(); }
+        if (link !== undefined) row.url = link;
+        if (next !== undefined) { if (next) row.next = String(next).slice(0, 500); else delete row.next; }
+        plan.channels = { ...plan.channels, [id]: row };
+        fs.writeFileSync(planFile(app), JSON.stringify(sorted(plan), null, 2) + '\n');
+        return send(res, 200, row);
+      }
+      if (p === '/api/agent/launch' && req.method === 'POST') {
+        const { app, channel, copy } = await readBody(req);
+        if (!appIds().includes(app)) return send(res, 404, { error: 'unknown app' });
+        if (!ID.test(String(channel || '')) || !channelById(channel)) return send(res, 404, { error: 'unknown channel' });
+        const a = prepareAgent(app, channel);
+        if (copy) return send(res, 200, a); // "Copy prompt": folder and prompt only, no tab
+        return send(res, 200, { ...a, opened: await launcher({ title: channelById(channel).name, script: a.script, cwd: root }) });
       }
       return send(res, 404, { error: 'unknown route' });
     } catch (e) {
