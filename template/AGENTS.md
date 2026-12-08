@@ -125,7 +125,7 @@ start line for any other agent. When the channel's work is done (or a step chang
 node <kit>/bin/kit.js report <app> <channel> <status> [url] [next]
 ```
 
-That calls the running dashboard (address and token in `.indiecrumb/server.json`), which writes `plan.json`
+That calls the running dashboard (address and a report token for that one channel in `apps/<app>/channels/<channel>/.report.json`), which writes `plan.json`
 and shows it at once. If the dashboard is not running, edit the row in `plan.json` yourself.
 
 ## Browser
