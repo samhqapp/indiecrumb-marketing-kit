@@ -126,7 +126,7 @@ node <kit>/bin/kit.js report <app> <channel> <status> [url] [next]
 ```
 
 That calls the running dashboard (address and a report token for that one channel in `apps/<app>/channels/<channel>/.report.json`), which writes `plan.json`
-and shows it at once. If the dashboard is not running, edit the row in `plan.json` yourself.
+and shows it at once. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
 
 ## Browser
 

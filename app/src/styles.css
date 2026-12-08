@@ -159,6 +159,8 @@ img.src-icon { object-fit: cover; }
 .ch-row[data-off] .ch-name { color: var(--text2); }
 .ch-main { display: flex; flex-direction: column; min-width: 0; }
 .ch-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.15s; }
+.ch-name .status { margin-left: 8px; font-size: 12px; font-weight: 400; vertical-align: 1px; }
+.card-head .menu { margin-left: -4px; }
 .ch-sub { color: var(--text2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-type, .ch-num { color: var(--text2); font-size: 12px; text-align: right; white-space: nowrap; }
 .ch-num { font-variant-numeric: tabular-nums; }

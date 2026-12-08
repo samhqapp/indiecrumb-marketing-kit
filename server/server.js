@@ -523,13 +523,13 @@ After every status change (draft, signed-up, submitted, posted, live, rejected),
     ${report}
 
 Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows it at once.
+If the report command fails, edit this channel's row in apps/${app}/plan.json yourself (status, url, posted, next) and tell the owner you did.
 `;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'PROMPT.md'), prompt);
-    // A report token for this app and channel only (memory, plus an owner-only file the agent reads).
-    // The session token never leaves the server; a new launch replaces the channel's old token.
+    // A report token for this app and channel only, in an owner-only file the agent reads and the server
+    // checks, so it survives a restart. The session token never leaves the server; a new launch replaces it.
     const rt = crypto.randomBytes(24).toString('hex');
-    reportTokens.set(`${app}/${id}`, rt);
     const rf = path.join(dir, '.report.json');
     fs.writeFileSync(rf, JSON.stringify({ url: `http://127.0.0.1:${server.address()?.port}`, token: rt }) + '\n', { mode: 0o600 });
     fs.chmodSync(rf, 0o600);
@@ -553,7 +553,7 @@ Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows
     fs.createReadStream(full).pipe(res);
   };
 
-  const reportTokens = new Map(); // "<app>/<channel>" -> report token
+  const reportToken = (app, id) => { try { return JSON.parse(fs.readFileSync(path.join(appsDir, app, 'channels', id, '.report.json'), 'utf8')).token; } catch { return null; } };
   const cookieName = () =>`ickit_${server.address()?.port}`;
   const same = (a, b) => typeof a === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
   const cookie = (req) => (req.headers.cookie || '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === cookieName())?.[1];
@@ -589,8 +589,8 @@ Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows
     const rt = req.headers['x-report-token'];
     if (rt !== undefined) {
       const m = req.method === 'PATCH' && p.match(/^\/api\/plan\/([a-z0-9-]+)\/([a-z0-9-]+)$/);
-      const want = m && reportTokens.get(`${m[1]}/${m[2]}`);
-      if (!want || !same(rt, want)) return send(res, 403, { error: 'This report token is not for this channel.' });
+      const want = m && reportToken(m[1], m[2]);
+      if (typeof want !== 'string' || !same(rt, want)) return send(res, 403, { error: 'This report token is not for this channel.' });
     } else if (!same(cookie(req), token)) {
       res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('<!doctype html><meta charset="utf-8"><title>Marketing kit</title><body style="font:16px -apple-system,sans-serif;padding:40px;color-scheme:light dark">Open the link that the start command printed in the terminal. You need it once per browser.</body>');
