@@ -417,7 +417,26 @@ test('report token: works only for its own app and channel', async () => {
     assert.equal((await fetch(`${k.base}/api/apps`, { headers: { 'x-report-token': s.token } })).status, 403, 'no other route');
     assert.equal((await patch('youtube')).status, 200, 'channel A works');
     assert.equal((await (await k.req('/api/plan/demo')).json()).channels.youtube.status, 'posted');
+    assert.equal((await fetch(`${k.base}/api/plan/demo/youtube`, { method: 'PATCH', headers: { 'content-type': 'application/json', origin: k.base, 'x-report-token': 'x'.repeat(48) }, body: '{}' })).status, 403, 'wrong token');
   } finally { k.done(); }
+});
+
+test('report token: still works after a restart (fresh server on the same folder)', async () => {
+  const k = await boot(undefined, { launcher: async () => 'orca' });
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'ickit-dist-'));
+  const { server } = createKitServer({ root: k.root, dist, token: 'tok456' });
+  try {
+    fs.mkdirSync(path.join(k.root, 'apps', 'demo'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'plan.json'), '{"app":"demo","channels":{}}');
+    await k.req('/api/agent/launch', { method: 'POST', headers: { 'content-type': 'application/json', origin: k.base }, body: JSON.stringify({ app: 'demo', channel: 'youtube' }) });
+    const { token } = JSON.parse(fs.readFileSync(path.join(k.root, 'apps', 'demo', 'channels', 'youtube', '.report.json'), 'utf8'));
+    k.server.close();
+    await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const patch = (ch) => fetch(`${base}/api/plan/demo/${ch}`, { method: 'PATCH', headers: { 'content-type': 'application/json', origin: base, 'x-report-token': token }, body: '{"status":"submitted"}' });
+    assert.equal((await patch('youtube')).status, 200, 'the new server reads the token from disk');
+    assert.equal((await patch('reddit')).status, 403, 'still only its own channel');
+  } finally { server.close(); fs.rmSync(dist, { recursive: true }); k.done(); }
 });
 
 test('plan PATCH: an agent reports status, url and next; bad status or url refused', async () => {

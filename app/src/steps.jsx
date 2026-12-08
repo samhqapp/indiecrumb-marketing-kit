@@ -196,7 +196,7 @@ export function ChannelsStep({ app, plan }) {
                       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) toggle(); }}>
                       <Check on={!!r.in} label={`Post on ${c.name}`} onChange={(v) => save(c.id, v ? { in: true, status: r.status || 'not-started' } : { in: false, focus: false })} />
                       <div className="ch-main">
-                        <span className="ch-name">{c.name}</span>
+                        <span className="ch-name">{c.name}{r.in && r.status && r.status !== 'not-started' && <StatusLabel status={r.status} />}</span>
                         <span className="ch-sub">{hostOf(c.url)}{c.tier && <> · {c.tier} {TIERS[c.tier] || ''}</>}</span>
                       </div>
                       <span className="ch-match"><FitIcon f={fits[c.id]} name={c.name} /><Verdict m={mOf(c.id)} name={c.name} /></span>
@@ -243,6 +243,19 @@ function StatusLabel({ status }) {
   return <span className="status"><Dot color={s.color} hollow={s.hollow} />{s.label}</span>;
 }
 
+// The status picker of the Plan cards and the Track rows. Picking a dated status sets the date once.
+const STATUS_OPTS = STATUSES.map((s) => ({ id: s.id, label: s.label, color: s.color, hollow: s.hollow }));
+function StatusMenu({ id, ch, row, save }) {
+  return (
+    <Menu label={`Status for ${ch.name}`} value={row.status || 'not-started'} options={STATUS_OPTS}
+      onChange={(v) => save(id, { status: v, posted: DATED.has(v) && !(row.posted || row.date) ? new Date().toISOString().slice(0, 10) : row.posted || row.date, date: undefined, url: v === 'posted' ? row.url ?? null : row.url })} />
+  );
+}
+
+// Done cards (submitted, posted, live) sort after open ones, so the next job is on top.
+const DONE = new Set(['submitted', 'posted', 'live']);
+const openFirst = (list) => [...list].sort((a, b) => DONE.has(a.row.status) - DONE.has(b.row.status));
+
 // One agent per channel, in its own terminal tab. It checks for an earlier post, makes the assets, shows a
 // preview, guides the login, and reports the status back here. "Copy prompt" is the same start line for any agent.
 function AgentButtons({ app, id }) {
@@ -274,18 +287,18 @@ export function PlanStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
   const { data: checks = {} } = useChecks(app);
   const save = useSavePlan(app);
-  const followers = rows.filter((r) => !r.row.focus);
+  const followers = openFirst(rows.filter((r) => !r.row.focus));
   const focusOpts = focus.map((f) => ({ id: f.id, label: f.ch.name }));
 
   return (
     <>
       <Section title="Focus posts" note="Hand-written. Every other channel follows one of these.">
         {!focus.length && <div className="group"><div className="line muted">Star a ticked channel in step 1 to write its post here.</div></div>}
-        {focus.map(({ id, ch, row }) => (
+        {openFirst(focus).map(({ id, ch, row }) => (
           <div className="group card" key={id}>
             <div className="card-head">
               <span className="ch-name">{ch.name}</span>
-              <StatusLabel status={row.status} />
+              <StatusMenu id={id} ch={ch} row={row} save={save} />
               <span className="grow" />
               <SubmitLink ch={ch} issues={checks[id]} />
             </div>
@@ -306,7 +319,7 @@ export function PlanStep({ app, plan }) {
             <div className="group card" key={id}>
               <div className="card-head">
                 <span className="ch-name">{ch.name}</span>
-                <StatusLabel status={row.status} />
+                <StatusMenu id={id} ch={ch} row={row} save={save} />
                 <span className="grow" />
                 {focusOpts.length ? (
                   <>
@@ -359,7 +372,6 @@ export function TrackStep({ app, plan }) {
   const [open, setOpen] = useState(null);
   // Rule-age warnings live in "Rules to recheck" below, with a button.
   const attention = rows.flatMap(({ ch, row }) => row.status === 'skipped' ? [] : warnings(ch, row).filter((w) => !w.startsWith('Rules ')).map((w) => `${ch.name}: ${w}`));
-  const statusOpts = STATUSES.map((s) => ({ id: s.id, label: s.label, color: s.color, hollow: s.hollow }));
   const counted = track?.counts === 'ready';
   const num = (v, fmt = String) => (counted ? fmt(v || 0) : <span title={COUNT_TEXT[track?.counts] || COUNT_TEXT.down}>N/A</span>);
 
@@ -395,8 +407,7 @@ export function TrackStep({ app, plan }) {
                   {/* A click on the row's empty space opens it; the controls inside keep their own clicks. */}
                   <div className="row track-row" onClick={(e) => { if (e.target === e.currentTarget || e.target.classList.contains('ch-name')) toggle(); }}>
                     <span className="ch-name">{ch.name}</span>
-                    <Menu label={`Status for ${ch.name}`} value={row.status || 'not-started'} options={statusOpts}
-                      onChange={(v) => save(id, { status: v, posted: DATED.has(v) && !(row.posted || row.date) ? new Date().toISOString().slice(0, 10) : row.posted || row.date, date: undefined, url: v === 'posted' ? row.url ?? null : row.url })} />
+                    <StatusMenu id={id} ch={ch} row={row} save={save} />
                     <CopyLink link={t.link} />
                     <span className="num" data-label="Visits" data-zero={counted && !t.visits || undefined}>{num(t.visits)}</span>
                     <span className="num" data-label="Buys" data-zero={counted && !t.buys || undefined}>{num(t.buys)}</span>
