@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createKitServer } from '../server/server.js';
 import * as kp from '../lib/keepass.js';
 import { startAutoCommit } from '../lib/autocommit.js';
+import { execFileSync } from 'node:child_process';
 import { dueReason, previewFiles, previewProblem, promptFile, readApproved, readText } from '../lib/schedule.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,6 +97,10 @@ if (isMain) {
       const plan = JSON.parse(readText(path.join(root, 'apps', app, 'plan.json')) || '{}');
       const why = dueReason(plan.channels?.[ch], readApproved(root, app, ch), readText(promptFile(root, app, ch)), previewProblem(previewFiles(`${root}/apps/${app}/channels/${ch}`)));
       console.log(why ? `not due: ${why}` : 'due: approved post, not posted yet');
+      // A scheduled post that is blocked by a change would skip silently (no tab opens): tell the owner. Fixed text only.
+      if (why && plan.channels?.[ch]?.schedule && /changed|preview|no post file/.test(why) && process.platform === 'darwin') {
+        try { execFileSync('osascript', ['-e', `display notification "Scheduled post skipped: the post changed after approval. Approve it again on the dashboard." with title "${ch}"`], { timeout: 10000 }); } catch { /* no alert is not a reason to fail */ }
+      }
       process.exit(why ? 1 : 0);
     }
     else if (cmd === 'keepass') {

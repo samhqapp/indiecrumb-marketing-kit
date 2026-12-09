@@ -331,13 +331,15 @@ function AutoPost({ app, id, ch, row, d }) {
   const [err, setErr] = useState('');
   const run = async (f) => { setErr(''); try { await f(); qc.invalidateQueries({ queryKey: ['plan'] }); } catch (x) { setErr(x.message); } };
   const s = row.schedule;
+  const changed = !!(row.approved && d?.sha && d.sha !== row.approved.sha);
   const w = s && nextWindow(ch.best_time?.[s.rank || 'best'], now);
   return (
     <div className="autopost">
-      {!row.approved
+      {changed && <span className="agent-err">The post changed after approval. It will not go out until you approve it again.</span>}
+      {!row.approved || changed
         ? <button type="button" className="btn small" onClick={() => run(() => local.approve(app, id, true, d.sha))} title="Freezes this post text. A scheduled post only goes out with exactly this text.">Approve post</button>
         : <span className="ap-ok">Approved <button type="button" className="link-btn" onClick={() => run(() => local.approve(app, id, false).then(() => s && local.schedule(app, id, false)))}>Undo</button></span>}
-      {row.approved && !s && <button type="button" className="btn small" onClick={() => run(() => local.schedule(app, id, true, 'best'))} title="An Orca tab opens at that time and posts the approved text, then reports back.">Post at best time</button>}
+      {row.approved && !changed && !s && <button type="button" className="btn small" onClick={() => run(() => local.schedule(app, id, true, 'best'))} title="An Orca tab opens at that time and posts the approved text, then reports back.">Post at best time</button>}
       {s && <span className="ap-when">Posts by itself {w ? <><span className="bt-day" data-near={nearness(w.start, now)}>{wday(w.start)}</span> {hm(w.start)} · {until(w, now)}</> : 'at the next slot'} <button type="button" className="link-btn" onClick={() => run(() => local.schedule(app, id, false))}>Cancel</button></span>}
       {err && <span className="agent-err">{err}</span>}
     </div>

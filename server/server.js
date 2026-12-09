@@ -302,14 +302,13 @@ const GUIDE = fileURLToPath(new URL('../template/AGENTS.md', import.meta.url));
 const openInBrowser = (url) => execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
 
 // Opens a channel agent's tab without taking focus: an Orca tab when the kit runs inside Orca (in the folder's
-// worktree, else the one the kit was started from), else a Terminal window (open -g). Resolves where it opened.
+// folder, else the one the kit was started from), else a Terminal window (open -g). Resolves where it opened.
 const tryRun = (cmd, args) => new Promise((ok) => execFile(cmd, args, { timeout: 15000 }, (e) => ok(!e)));
 export async function launchTab({ title, script, cwd }) {
-  if (process.env.ORCA_WORKTREE_ID) {
-    const args = ['terminal', 'create', '--title', title, '--command', `zsh '${script.replace(/'/g, `'\\''`)}'`, '--keep-open', '--json'];
-    if (await tryRun('orca', [...args, '--worktree', `path:${cwd}`])) return 'orca';
-    if (await tryRun('orca', args)) return 'orca';
-  }
+  // Orca first, also when the kit runs from launchd (no ORCA_* env): the CLI fails fast when Orca is not running.
+  const args = ['terminal', 'create', '--title', title, '--command', `zsh '${script.replace(/'/g, `'\\''`)}'`, '--keep-open', '--json'];
+  if (await sched.orca([...args, '--worktree', `path:${cwd}`]).then(() => true, () => false)) return 'orca';
+  if (process.env.ORCA_WORKTREE_ID && (await sched.orca(args).then(() => true, () => false))) return 'orca';
   if (process.platform === 'darwin' && (await tryRun('open', ['-g', '-a', 'Terminal', script]))) return 'terminal';
   return null;
 }
