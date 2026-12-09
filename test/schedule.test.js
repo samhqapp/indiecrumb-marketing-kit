@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dueReason, sha, slotRule } from '../lib/schedule.js';
+import { dueReason, previewProblem, sha, slotRule } from '../lib/schedule.js';
 
 test('slotRule: weekly rule at the window start, grace = window length, midnight crossing', () => {
   assert.deepEqual(slotRule({ days: ['Saturday'], utc: '14:00-16:00' }), { rrule: 'FREQ=WEEKLY;BYDAY=SA;BYHOUR=14;BYMINUTE=0', grace: 120 });
@@ -22,4 +22,12 @@ test('dueReason: posts only the approved, unchanged text, never twice', () => {
   assert.equal(dueReason(sch, text, 'P'), '');
   assert.match(dueReason(sch, text, 'P edited'), /PROMPT\.md changed/);
   assert.match(dueReason(sch, text, null), /PROMPT\.md changed/);
+});
+
+test('previewProblem: exactly the one image the card shows, or none', () => {
+  assert.equal(previewProblem([]), '');
+  assert.equal(previewProblem(['preview.png']), '');
+  assert.match(previewProblem(['preview.png', 'preview.webp']), /more than one/);
+  assert.match(previewProblem(['preview.PNG']), /not png/);
+  assert.match(previewProblem(['preview.svg']), /not png/);
 });
