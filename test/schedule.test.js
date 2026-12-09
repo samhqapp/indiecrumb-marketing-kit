@@ -27,6 +27,8 @@ test('dueReason: posts only the approved, unchanged text, never twice', () => {
 test('previewProblem: exactly the one image the card shows, or none', () => {
   assert.equal(previewProblem([]), '');
   assert.equal(previewProblem(['preview.png']), '');
+  assert.equal(previewProblem(['preview.mp4']), '');
+  assert.match(previewProblem(['preview.mov']), /not png/);
   assert.match(previewProblem(['preview.png', 'preview.webp']), /more than one/);
   assert.match(previewProblem(['preview.PNG']), /not png/);
   assert.match(previewProblem(['preview.svg']), /not png/);
