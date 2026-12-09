@@ -14,6 +14,8 @@ import { checkPost } from '../lib/check.js';
 import { accountReady, parseNeeds } from '../lib/accounts.js';
 import { dueForRecheck, recheck, loadState, saveState } from '../lib/rules-recheck.js';
 import * as kp from '../lib/keepass.js';
+import * as sched from '../lib/schedule.js';
+const KIT_BIN = fileURLToPath(new URL('../bin/kit.js', import.meta.url));
 
 const ID = /^[a-z0-9-]+$/;
 const KEY = /^ic_uk_[0-9a-f]{48}$/; // IndieCrumb personal API key: "ic_uk_" + 24 random bytes as hex
@@ -268,7 +270,7 @@ const buildId = (dist) => { try { return crypto.createHash('sha256').update(fs.r
 
 // ---------- Post drafts the channel agent wrote ----------
 // Looked for in this order; the first that exists wins. .js files are read as text (title/body fields), never run.
-const draftFiles = (app, id) => [`apps/${app}/channels/${id}/post.md`, `apps/${app}/channels/${id}/draft.md`, `posts/${app}/${id}.md`, `apps/${app}/posts/${id}.md`, `apps/${app}/posts/${id}.js`];
+const { draftFiles } = sched;
 export function readDraft(root, app, id) {
   const rel = draftFiles(app, id).find((f) => fs.existsSync(path.join(root, f)));
   const dir = `apps/${app}/channels/${id}`;
@@ -310,7 +312,7 @@ export async function launchTab({ title, script, cwd }) {
   return null;
 }
 
-export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon, launcher = launchTab, probe = probeListing }) {
+export function createKitServer({ root, dist, token = crypto.randomBytes(24).toString('hex'), icApi = IC_API, opener = openInBrowser, iconFinder = findIcon, launcher = launchTab, probe = probeListing, postJob = sched.createPostJob, removeJob = sched.removePostJob }) {
   const appsDir = path.join(root, 'apps');
   const planFile = (app) => path.join(appsDir, app, 'plan.json');
   const readPlan = (app) => readJSON(planFile(app), { app, channels: {} });
@@ -879,6 +881,8 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
         if (status !== undefined) { row.status = status; if (DATED.has(status) && !row.posted) row.posted = today(); }
         if (link !== undefined) row.url = link;
         if (next !== undefined) { if (next) row.next = String(next).slice(0, 500); else delete row.next; }
+        // Done: its scheduled post job is not needed any more.
+        if (row.schedule && sched.DONE.has(row.status)) { await removeJob(row.schedule.id); delete row.schedule; }
         plan.channels = { ...plan.channels, [id]: row };
         fs.writeFileSync(planFile(app), JSON.stringify(sorted(plan), null, 2) + '\n');
         return send(res, 200, row);
@@ -890,6 +894,37 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
         const a = prepareAgent(app, channel);
         if (copy) return send(res, 200, a); // "Copy prompt": folder and prompt only, no tab
         return send(res, 200, { ...a, opened: await launcher({ title: channelById(channel).name, script: a.script, cwd: root }) });
+      }
+      // Approve: freezes the post text (sha256 of post.md); a scheduled post only goes out with that exact text.
+      // Schedule: one Orca automation at the channel's best time (or 2nd/3rd); off removes it.
+      if ((p === '/api/approve' || p === '/api/schedule') && req.method === 'POST') {
+        const { app, channel: id, on = true, rank = 'best' } = await readBody(req);
+        if (!appIds().includes(app)) return send(res, 404, { error: 'unknown app' });
+        const ch = ID.test(String(id || '')) && channelById(id);
+        if (!ch) return send(res, 404, { error: 'unknown channel' });
+        const post = sched.readDraftText(root, app, id);
+        const plan = readPlan(app);
+        const row = { ...(plan.channels?.[id] || { in: true }) };
+        if (p === '/api/approve') {
+          if (on && post == null) return send(res, 400, { error: 'No post text yet. Let the agent write the post first.' });
+          if (on) row.approved = { sha: sched.sha(post), at: new Date().toISOString() };
+          else delete row.approved;
+        } else {
+          if (row.schedule) { await removeJob(row.schedule.id); delete row.schedule; }
+          if (on) {
+            const why = sched.dueReason(row, post);
+            if (why) return send(res, 400, { error: `Cannot schedule: ${why}.` });
+            if (!['best', 'backup', 'third'].includes(rank)) return send(res, 400, { error: 'rank must be best, backup or third' });
+            const a = prepareAgent(app, id);
+            const prompt = sched.scheduledPrompt({ app, id, name: ch.name, rel: a.dir, file: sched.draftPath(root, app, id), kit: KIT_BIN });
+            row.schedule = { ...(await postJob({ app, id, name: ch.name, root, slot: ch.best_time?.[rank], prompt, kit: KIT_BIN })), rank };
+          }
+        }
+        const fresh = readPlan(app); // re-read: an agent may have reported while orca ran
+        fresh.channels = { ...fresh.channels, [id]: { ...(fresh.channels?.[id] || {}), approved: row.approved, schedule: row.schedule } };
+        for (const k of ['approved', 'schedule']) if (!row[k]) delete fresh.channels[id][k];
+        fs.writeFileSync(planFile(app), JSON.stringify(sorted(fresh), null, 2) + '\n');
+        return send(res, 200, fresh.channels[id]);
       }
       return send(res, 404, { error: 'unknown route' });
     } catch (e) {

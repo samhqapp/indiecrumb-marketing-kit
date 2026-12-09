@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createKitServer } from '../server/server.js';
 import * as kp from '../lib/keepass.js';
 import { startAutoCommit } from '../lib/autocommit.js';
+import { dueReason, readDraftText, readText } from '../lib/schedule.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(KIT, 'package.json'), 'utf8')).version;
@@ -85,6 +86,17 @@ if (isMain) {
       let root = process.cwd();
       while (!fs.existsSync(path.join(root, 'apps')) && path.dirname(root) !== root) root = path.dirname(root);
       console.log(JSON.stringify(await report(root, process.argv.slice(3))));
+    }
+    else if (cmd === 'due') {
+      // Exit 0 only when the scheduled post for <app> <channel> may go out now (Orca precheck and agent step 1).
+      const [app, ch] = process.argv.slice(3);
+      if (!/^[a-z0-9-]+$/.test(`${app}`) || !/^[a-z0-9-]+$/.test(`${ch}`)) throw new Error('Usage: due <app> <channel>');
+      let root = process.cwd();
+      while (!fs.existsSync(path.join(root, 'apps')) && path.dirname(root) !== root) root = path.dirname(root);
+      const plan = JSON.parse(readText(path.join(root, 'apps', app, 'plan.json')) || '{}');
+      const why = dueReason(plan.channels?.[ch], readDraftText(root, app, ch));
+      console.log(why ? `not due: ${why}` : 'due: approved post, not posted yet');
+      process.exit(why ? 1 : 0);
     }
     else if (cmd === 'keepass') {
       if (!(await kp.hasCli())) throw new Error('Install KeePassXC first (it brings keepassxc-cli).');

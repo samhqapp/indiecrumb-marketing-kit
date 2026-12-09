@@ -36,6 +36,8 @@ export const local = {
   drafts: (app) => getJSON(`/api/drafts/${app}`),
   openFolder: (app, channel) => sendJSON('POST', '/api/open-folder', { app, channel }),
   statusCheck: () => sendJSON('POST', '/api/status-check', {}),
+  approve: (app, channel, on) => sendJSON('POST', '/api/approve', { app, channel, on }),
+  schedule: (app, channel, on, rank) => sendJSON('POST', '/api/schedule', { app, channel, on, rank }),
   launchAgent: (app, channel, copy) => sendJSON('POST', '/api/agent/launch', { app, channel, copy }),
 };
 

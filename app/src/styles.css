@@ -553,6 +553,8 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
 .besttime[data-open] { background: color-mix(in srgb, var(--green) 18%, transparent); }
 .bt-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 340px; padding: 10px 12px; border-radius: 10px; background: var(--pop); box-shadow: var(--pop-shadow); -webkit-backdrop-filter: blur(40px) saturate(1.6); backdrop-filter: blur(40px) saturate(1.6); flex-direction: column; gap: 6px; font-size: 12.5px; white-space: normal; }
 .besttime:hover .bt-pop, .besttime:focus-within .bt-pop { display: flex; }
+/* Invisible bridge over the 6 px gap, so the pointer can move from the badge onto the popover. */
+.bt-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
 .bt-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 8px; align-items: baseline; padding: 4px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; }
 .bt-row[data-on] { background: color-mix(in srgb, var(--blue) 12%, transparent); }
 .bt-row b { color: var(--blue); font-weight: 600; }
@@ -562,3 +564,8 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
 .bt-day[data-near=near] { color: var(--green); }
 .bt-day[data-near=mid] { color: var(--blue); }
 .bt-day[data-near=far] { color: var(--red-text, var(--red)); }
+
+/* Approve + scheduled post row under a draft */
+.autopost { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 12.5px; }
+.ap-ok { color: var(--green); font-weight: 600; }
+.ap-when { color: var(--text); }

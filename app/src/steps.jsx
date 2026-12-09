@@ -323,6 +323,27 @@ function useNow() {
   return now;
 }
 export const slotsOf = (ch, now) => RANKS.map(([k, label]) => ({ label, slot: ch.best_time?.[k], w: nextWindow(ch.best_time?.[k], now) })).filter((x) => x.w);
+// Approve the post text, then let an Orca job post it at the best time while the owner is away.
+// The job posts only this exact text (the server keeps its sha256) and only if the row is not done yet.
+function AutoPost({ app, id, ch, row }) {
+  const qc = useQueryClient();
+  const now = useNow();
+  const [err, setErr] = useState('');
+  const run = async (f) => { setErr(''); try { await f(); qc.invalidateQueries({ queryKey: ['plan'] }); } catch (x) { setErr(x.message); } };
+  const s = row.schedule;
+  const w = s && nextWindow(ch.best_time?.[s.rank || 'best'], now);
+  return (
+    <div className="autopost">
+      {!row.approved
+        ? <button type="button" className="btn small" onClick={() => run(() => local.approve(app, id, true))} title="Freezes this post text. A scheduled post only goes out with exactly this text.">Approve post</button>
+        : <span className="ap-ok">Approved <button type="button" className="link-btn" onClick={() => run(() => local.approve(app, id, false).then(() => s && local.schedule(app, id, false)))}>Undo</button></span>}
+      {row.approved && !s && <button type="button" className="btn small" onClick={() => run(() => local.schedule(app, id, true, 'best'))} title="An Orca tab opens at that time and posts the approved text, then reports back.">Post at best time</button>}
+      {s && <span className="ap-when">Posts by itself {w ? <><span className="bt-day" data-near={nearness(w.start, now)}>{wday(w.start)}</span> {hm(w.start)} · {until(w, now)}</> : 'at the next slot'} <button type="button" className="link-btn" onClick={() => run(() => local.schedule(app, id, false))}>Cancel</button></span>}
+      {err && <span className="agent-err">{err}</span>}
+    </div>
+  );
+}
+
 function BestTime({ ch, row }) {
   const now = useNow();
   const slots = slotsOf(ch, now);
@@ -332,7 +353,7 @@ function BestTime({ ch, row }) {
   const bt = ch.best_time;
   return (
     <span className="besttime" tabIndex={0} data-open={open || undefined}>
-      <span className="bt-when">{open ? `Post now${soon.label === 'Best' ? '' : ` (${soon.label} best)`}` : <>{soon.label === 'Best' ? 'Best' : soon.label + ' best'}: <span className="bt-day" data-near={nearness(soon.w.start, now)}>{dayGap(soon.w.start, now) === 0 ? 'Today' : dayGap(soon.w.start, now) === 1 ? 'Tomorrow' : wday(soon.w.start)}</span> {hm(soon.w.start)}</>}</span>
+      <span className="bt-when">{open ? `Good time now${soon.label === 'Best' ? '' : ` (${soon.label} best)`}` : <>{soon.label === 'Best' ? 'Best' : soon.label + ' best'}: <span className="bt-day" data-near={nearness(soon.w.start, now)}>{dayGap(soon.w.start, now) === 0 ? 'Today' : dayGap(soon.w.start, now) === 1 ? 'Tomorrow' : wday(soon.w.start)}</span> {hm(soon.w.start)}</>}</span>
       <span className="bt-in">{until(soon.w, now)}</span>
       <span className="bt-pop" role="tooltip">
         {slots.map(({ label, slot, w }) => (
@@ -424,6 +445,7 @@ export function PlanStep({ app, plan }) {
           <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
         </div>
         <Draft app={app} id={id} d={drafts[id]} />
+        {!DONE.has(row.status) && drafts[id] && <AutoPost app={app} id={id} ch={ch} row={row} />}
         {!DONE.has(row.status) && <AccountBox ch={ch} />}
         <Issues items={checks[id]} />
       </div>
