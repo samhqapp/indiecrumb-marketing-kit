@@ -129,7 +129,15 @@ node <kit>/bin/kit.js report <app> <channel> <status> [url] [next]
 ```
 
 That calls the running dashboard (address and a report token for that one channel in `apps/<app>/channels/<channel>/.report.json`), which writes `plan.json`
-and the dashboard shows it within a second. A `submitted` row with a listing `url` is checked every 6 hours: when the page shows, it moves to `live` by itself. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
+and the dashboard shows it within a second.
+
+Scheduled posts: on a card with a draft, "Approve post" saves the sha256 of the draft text in the row
+(`approved`), and "Post at best time" makes one Orca automation (`schedule`) at the channel's best time, in UTC,
+with the window length as its missed-run grace. Orca waits for free. Its precheck `node <kit>/bin/kit.js due <app> <channel>` skips the run unless the text is
+unchanged since approval and the row is not done, and the agent runs it again first. A `posted` report
+removes the automation. Never approve for the owner.
+
+A `submitted` row with a listing `url` is checked every 6 hours: when the page shows, it moves to `live` by itself. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
 
 ## Browser
 

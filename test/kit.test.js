@@ -574,3 +574,38 @@ test('auto-commit: only data paths, a message that says what changed, a real com
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('scheduled post: approve freezes the text, schedule makes one job, an edit blocks it, posted removes it', async () => {
+  const jobs = [];
+  let n = 0;
+  const k = await boot(undefined, {
+    postJob: async (o) => { jobs.push(o); return { id: `job${++n}`, rrule: 'FREQ=WEEKLY;BYDAY=SA;BYHOUR=14;BYMINUTE=0', next: null }; },
+    removeJob: async (id) => { jobs.push({ removed: id }); },
+  });
+  try {
+    const ch = { id: 'r-test', name: 'r/test', type: 'Reddit', url: 'https://www.reddit.com/r/test/', best_time: { best: { days: ['Saturday'], utc: '14:00-16:00' } } };
+    fs.writeFileSync(path.join(k.root, 'channels', 'channels.json'), JSON.stringify([ch]));
+    fs.mkdirSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test'), { recursive: true });
+    fs.writeFileSync(path.join(k.root, 'apps', 'deck', 'plan.json'), '{"app":"deck","channels":{"r-test":{"in":true,"status":"draft"}}}\n');
+    const post = path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'post.md');
+    const call = (p, body) => k.req(p, { method: 'POST', headers: { Origin: k.base, 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'deck', channel: 'r-test', ...body }) });
+    assert.equal((await call('/api/approve', {})).status, 400, 'no post text yet');
+    fs.writeFileSync(post, 'Title\nBody\n');
+    assert.equal((await call('/api/schedule', {})).status, 400, 'not approved yet');
+    assert.equal((await call('/api/approve', {})).status, 200);
+    const s = await (await call('/api/schedule', {})).json();
+    assert.equal(s.schedule.id, 'job1');
+    assert.equal(jobs[0].slot.utc, '14:00-16:00');
+    assert.match(jobs[0].prompt, /node '.*kit\.js' due deck r-test/);
+    fs.writeFileSync(post, 'Title\nBody changed\n');
+    assert.equal((await call('/api/schedule', {})).status, 400, 'text changed after approval');
+    assert.deepEqual(jobs[1], { removed: 'job1' }, 'the old job goes before the refused re-schedule');
+    fs.writeFileSync(post, 'Title\nBody\n');
+    await call('/api/schedule', {});
+    const rf = JSON.parse(fs.readFileSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', '.report.json'), 'utf8'));
+    const r = await k.req('/api/plan/deck/r-test', { method: 'PATCH', headers: { Origin: k.base, 'X-Report-Token': rf.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'posted', url: 'https://www.reddit.com/r/test/comments/x' }) });
+    const row = await r.json();
+    assert.equal(row.schedule, undefined, 'posted clears the job');
+    assert.deepEqual(jobs.at(-1), { removed: 'job2' });
+  } finally { k.done(); }
+});
