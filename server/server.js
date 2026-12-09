@@ -274,7 +274,8 @@ const { draftFiles } = sched;
 export function readDraft(root, app, id) {
   const rel = draftFiles(app, id).find((f) => fs.existsSync(path.join(root, f)));
   const dir = `apps/${app}/channels/${id}`;
-  const image = (() => { try { return fs.readdirSync(path.join(root, dir)).find((n) => /^preview\.(png|jpe?g|webp|gif)$/.test(n)) || null; } catch { return null; } })();
+  const pv = sched.previewFiles(path.join(root, dir));
+  const image = pv.length === 1 && sched.PREVIEW.test(pv[0]) ? pv[0] : null; // same rule approval uses
   if (!rel && !image) return null;
   let title = '', body = '';
   if (rel) {
@@ -904,9 +905,11 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
         const ch = ID.test(String(id || '')) && channelById(id);
         if (!ch) return send(res, 404, { error: 'unknown channel' });
         const post = sched.readApproved(root, app, id);
+        const previewIssue = sched.previewProblem(sched.previewFiles(path.join(root, 'apps', app, 'channels', id)));
         const plan = readPlan(app);
         const row = { ...(plan.channels?.[id] || { in: true }) };
         if (p === '/api/approve') {
+          if (on && previewIssue) return send(res, 400, { error: `Cannot approve: ${previewIssue}.` });
           if (on && post == null) return send(res, 400, { error: 'No post text yet. Let the agent write the post first.' });
           // The owner approves what the card showed: the client sends that sha, and a file changed since is refused.
           if (on && shown !== sched.sha(post)) return send(res, 409, { error: 'The post changed since this page loaded. Look at it again, then approve.' });
@@ -915,7 +918,7 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
         } else {
           if (row.schedule) { await removeJob(row.schedule.id); delete row.schedule; }
           if (on) {
-            const why = sched.dueReason(row, post);
+            const why = sched.dueReason(row, post, undefined, previewIssue);
             if (why) return send(res, 400, { error: `Cannot schedule: ${why}.` });
             if (!['best', 'backup', 'third'].includes(rank)) return send(res, 400, { error: 'rank must be best, backup or third' });
             const a = prepareAgent(app, id);

@@ -602,6 +602,11 @@ test('scheduled post: approve freezes the text, schedule makes one job, an edit 
     fs.rmSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.png'));
     fs.writeFileSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.webp'), 'img2');
     assert.equal((await call('/api/schedule', {})).status, 400, 'any extra preview.* file needs a new approval');
+    fs.writeFileSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.PNG'), 'img3');
+    const two = await call('/api/approve', { sha: shown });
+    assert.equal(two.status, 400, 'two preview files: neither approve nor post');
+    assert.match((await two.json()).error, /more than one preview/);
+    fs.rmSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.PNG'));
     fs.rmSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.webp'));
     const s = await (await call('/api/schedule', {})).json();
     assert.equal(s.schedule.id, 'job1');

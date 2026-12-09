@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createKitServer } from '../server/server.js';
 import * as kp from '../lib/keepass.js';
 import { startAutoCommit } from '../lib/autocommit.js';
-import { dueReason, promptFile, readApproved, readText } from '../lib/schedule.js';
+import { dueReason, previewFiles, previewProblem, promptFile, readApproved, readText } from '../lib/schedule.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(KIT, 'package.json'), 'utf8')).version;
@@ -94,7 +94,7 @@ if (isMain) {
       let root = process.cwd();
       while (!fs.existsSync(path.join(root, 'apps')) && path.dirname(root) !== root) root = path.dirname(root);
       const plan = JSON.parse(readText(path.join(root, 'apps', app, 'plan.json')) || '{}');
-      const why = dueReason(plan.channels?.[ch], readApproved(root, app, ch), readText(promptFile(root, app, ch)));
+      const why = dueReason(plan.channels?.[ch], readApproved(root, app, ch), readText(promptFile(root, app, ch)), previewProblem(previewFiles(`${root}/apps/${app}/channels/${ch}`)));
       console.log(why ? `not due: ${why}` : 'due: approved post, not posted yet');
       process.exit(why ? 1 : 0);
     }
