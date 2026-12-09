@@ -26,7 +26,7 @@ const DATED = new Set(['submitted', 'posted', 'live']); // statuses that set "po
 const KIT = fileURLToPath(new URL('..', import.meta.url));
 
 const readJSON = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD: a UTC date logs a late-evening post as yesterday
 
 // Stable JSON for files agents also edit: keys sorted at every level, 2-space indent, trailing newline.
 function sorted(v) {
