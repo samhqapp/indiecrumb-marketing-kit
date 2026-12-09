@@ -88,9 +88,11 @@ Run it again when the app, its site, or `channels.json` changes.
    body), with any preview image as `preview.png` beside it. The Plan step shows them; the user never types the post.
    Show it to the user and wait for an OK.
 3. Open the channel's `submit_url` with your browser tool. Fill every field and upload the assets.
-4. Stop there. The user reads the filled form and clicks Submit or Post. Never click it yourself.
-   On Reddit, never post, comment or vote on your own, ever: Reddit bans automated posting outside its
-   API, and one ban can end the account.
+4. Stop there. The user reads the filled form and clicks Submit or Post. Never click it yourself, except
+   for a scheduled post the owner approved.
+   On Reddit, never post, comment or vote on your own: Reddit bans automated posting outside its API, and
+   one ban can end the account. The one exception is a scheduled post (see "Channel agents"): the owner
+   approved that exact text in the dashboard, so post it once, by hand-paced browser steps, and nothing else.
 5. After the user posts, set the row's status to `posted`, the post link, and the posted date. Set `due` to
    the day of the next step (for example "answer comments" tomorrow). The dashboard sends a desktop alert
    on that day while it is open.
@@ -135,7 +137,8 @@ Scheduled posts: on a card with a draft, "Approve post" saves the sha256 of the 
 (`approved`), and "Post at best time" makes one Orca automation (`schedule`) at the channel's best time, in UTC,
 with the window length as its missed-run grace. Orca waits for free. Its precheck `node <kit>/bin/kit.js due <app> <channel>` skips the run unless the text is
 unchanged since approval and the row is not done, and the agent runs it again first. A `posted` report
-removes the automation. Never approve for the owner.
+removes the automation. Approve only after the owner said OK to that exact text; never on your own. If the
+text changes after approval, the card says so, the job skips, and the Mac shows an alert.
 
 A `submitted` row with a listing `url` is checked every 6 hours: when the page shows, it moves to `live` by itself. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
 
