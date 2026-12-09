@@ -463,6 +463,9 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
   .toolbar { height: auto; grid-template-columns: 1fr auto; padding: 10px 16px; gap: 10px; }
   .toolbar .seg { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
   .toolbar .seg-item { flex: 1; justify-content: center; padding: 0 6px; }
+  /* Phone: the steps are the nav; Back and Next would push the bar past the screen. */
+  .toolbar .seg { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .toolbar .seg .nav-btn, .toolbar .seg .seg-gap, .toolbar .seg .nav-next { display: none; }
   .page { padding: 16px 16px 32px; }
   .filters { flex-wrap: wrap; }
   .filters .search { width: 100%; margin-left: 0; }
@@ -555,4 +558,7 @@ button.thumb { padding: 0; text-align: left; width: 100%; font: inherit; color: 
 .bt-row b { color: var(--blue); font-weight: 600; }
 .bt-note { color: var(--text2); line-height: 1.45; padding: 0 6px; }
 .bt-note b { color: var(--text); font-weight: 600; }
-.bt-day { color: #f0654f; font-weight: 600; } /* IndieCrumb coral */
+.bt-day { font-weight: 600; }
+.bt-day[data-near=near] { color: var(--green); }
+.bt-day[data-near=mid] { color: var(--blue); }
+.bt-day[data-near=far] { color: var(--red-text, var(--red)); }

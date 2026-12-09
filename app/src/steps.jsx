@@ -307,6 +307,9 @@ function nextWindow(slot, now) {
   }
   return out;
 }
+// How far a window is, in calendar days in the viewer's time zone: today/tomorrow green, 2-4 days blue, 5+ red.
+const dayGap = (d, now) => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+const nearness = (d, now) => { const g = dayGap(d, now); return g <= 1 ? 'near' : g <= 4 ? 'mid' : 'far'; };
 const hm = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const wday = (d) => d.toLocaleDateString([], { weekday: 'short' });
 function until(w, now) {
@@ -329,13 +332,13 @@ function BestTime({ ch, row }) {
   const bt = ch.best_time;
   return (
     <span className="besttime" tabIndex={0} data-open={open || undefined}>
-      <span className="bt-when">{open ? `Post now${soon.label === 'Best' ? '' : ` (${soon.label} best)`}` : <>{soon.label === 'Best' ? 'Best' : soon.label + ' best'}: <span className="bt-day">{wday(soon.w.start)}</span> {hm(soon.w.start)}</>}</span>
+      <span className="bt-when">{open ? `Post now${soon.label === 'Best' ? '' : ` (${soon.label} best)`}` : <>{soon.label === 'Best' ? 'Best' : soon.label + ' best'}: <span className="bt-day" data-near={nearness(soon.w.start, now)}>{dayGap(soon.w.start, now) === 0 ? 'Today' : dayGap(soon.w.start, now) === 1 ? 'Tomorrow' : wday(soon.w.start)}</span> {hm(soon.w.start)}</>}</span>
       <span className="bt-in">{until(soon.w, now)}</span>
       <span className="bt-pop" role="tooltip">
         {slots.map(({ label, slot, w }) => (
           <span className="bt-row" key={label} data-on={w === soon.w || undefined}>
             <b>{label}</b>
-            <span><span className="bt-day">{(slot.days || []).map((d) => wday(new Date(Date.UTC(2026, 0, 4 + WD.indexOf(d), 12)))).join(', ')}</span> {hm(w.start)}-{hm(w.end)}</span>
+            <span>{(slot.days || []).filter((d) => WD.includes(d)).map((d, i) => { const dw = nextWindow({ ...slot, days: [d] }, now); return <span key={d}>{i > 0 && ', '}<span className="bt-day" data-near={nearness(dw.start, now)}>{wday(dw.start)}</span></span>; })} {hm(w.start)}-{hm(w.end)}</span>
             <span className="muted">{until(w, now)}</span>
           </span>
         ))}
@@ -391,7 +394,7 @@ const tierRank = (ch) => +(/^P(\d)$/.exec(ch.tier || '')?.[1] ?? 9);
 const doneRank = (row) => (row.status === 'submitted' ? 0 : 1);
 
 export function PlanStep({ app, plan }) {
-  const { rows, focus, byId } = useJoined(plan);
+  const { rows, focus, byId, channels } = useJoined(plan);
   const { data: checks = {} } = useChecks(app);
   const { data: drafts = {} } = useDrafts(app);
   const save = useSavePlan(app);
@@ -421,6 +424,7 @@ export function PlanStep({ app, plan }) {
           <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
         </div>
         <Draft app={app} id={id} d={drafts[id]} />
+        {!DONE.has(row.status) && <AccountBox ch={ch} />}
         <Issues items={checks[id]} />
       </div>
     );
@@ -429,7 +433,7 @@ export function PlanStep({ app, plan }) {
   return (
     <>
       <Section title="Next up" note="Highest priority first, then the soonest good time to post. Starred channels write the focus posts the others follow.">
-        {!todo.length && <div className="group"><div className="line muted">Nothing left to post. Tick more channels in step 1.</div></div>}
+        {!todo.length && channels.length > 0 && <div className="group"><div className="line muted">Nothing left to post. Tick more channels in step 1.</div></div>}
         {todo.map(card)}
       </Section>
       {done.length > 0 && <Section title="Submitted and posted" note="Waiting for review first, then the ones that are out.">{done.map(card)}</Section>}
