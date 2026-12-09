@@ -80,7 +80,12 @@ if (isMain) {
   const [cmd, arg] = process.argv.slice(2);
   try {
     if (cmd === 'start') await start(arg || '.');
-    else if (cmd === 'report') console.log(JSON.stringify(await report(process.cwd(), process.argv.slice(3))));
+    else if (cmd === 'report') {
+      // Agents often run from a subfolder (tmp/...); walk up to the folder that holds apps/.
+      let root = process.cwd();
+      while (!fs.existsSync(path.join(root, 'apps')) && path.dirname(root) !== root) root = path.dirname(root);
+      console.log(JSON.stringify(await report(root, process.argv.slice(3))));
+    }
     else if (cmd === 'keepass') {
       if (!(await kp.hasCli())) throw new Error('Install KeePassXC first (it brings keepassxc-cli).');
       if (fs.existsSync(kp.kdbxFile(path.resolve(arg || '.')))) console.log(`Already set up: ${kp.kdbxFile(path.resolve(arg || '.'))}`);
