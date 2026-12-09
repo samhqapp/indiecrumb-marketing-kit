@@ -621,6 +621,7 @@ After every status change (draft, signed-up, submitted, posted, live, rejected),
 
 Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows it at once.
 If the report command fails, edit this channel's row in apps/${app}/plan.json yourself (status, url, posted, next) and tell the owner you did.
+A change that also touches other channels' listings (shared text, competitors, links) is not your TODO: message the parent session (named in AGENTS.md) with the change and where the shared data lives.
 `;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'PROMPT.md'), prompt);
