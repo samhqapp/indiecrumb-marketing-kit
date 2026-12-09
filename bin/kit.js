@@ -86,7 +86,7 @@ if (isMain) {
       if (fs.existsSync(kp.kdbxFile(path.resolve(arg || '.')))) console.log(`Already set up: ${kp.kdbxFile(path.resolve(arg || '.'))}`);
       else { await kp.create(path.resolve(arg || '.')); console.log(`Made ${kp.kdbxFile(path.resolve(arg || '.'))}. New passwords go there.`); }
     }
-    else if (cmd && !cmd.startsWith('-')) {
+    else if (cmd && !cmd.startsWith('-') && cmd !== 'help') { // "help" printed usage before, not a new folder named help
       const dir = create(cmd);
       console.log(`Made ${dir}\nNext: open that folder with your coding agent (Claude Code, Codex, Cursor) and say "start".`);
     } else console.log('Usage:\n  npm create indiecrumb-marketing <folder>\n  create-indiecrumb-marketing start [folder]\n  create-indiecrumb-marketing report <app> <channel> <status> [url] [next]\n  create-indiecrumb-marketing keepass [folder]   (optional KeePassXC vault)');
