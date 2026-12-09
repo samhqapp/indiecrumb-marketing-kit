@@ -345,7 +345,7 @@ test('findIcon: a body over 2 MB with no content-length is refused', async () =>
 test('rules fit: one case per level, Reddit karma read from the saved account', async () => {
   const { fit } = await import('../app/src/rules.js');
   const img = [{ kind: 'image', name: 'a.png', size: { w: 10, h: 10 } }];
-  const base = { id: 'x', checked: new Date().toISOString().slice(0, 10), self_promo: 'allowed', links_allowed: 'body', cost: 'free', media: {} };
+  const base = { id: 'x', checked: new Date().toLocaleDateString('en-CA'), self_promo: 'allowed', links_allowed: 'body', cost: 'free', media: {} };
   assert.equal(fit({ ...base, checked: null }).level, 'unknown');
   assert.equal(fit(base, {}, img).level, 'ok');
   const links = fit({ ...base, links_allowed: 'none' }, { channels: { x: { in: true, post: { body: 'see https://a.b' } } } }, img);
@@ -462,7 +462,7 @@ test('plan PATCH: an agent reports status, url and next; bad status or url refus
     assert.equal((await patch('youtube-shorts', { url: 'javascript:alert(1)' })).status, 400);
     assert.equal((await patch('youtube-shorts', { status: 'posted' }, 'https://evil.example')).status, 403);
     const row = await (await patch('youtube-shorts', { status: 'posted', url: 'https://youtube.com/shorts/x', next: 'answer comments' })).json();
-    assert.deepEqual(row, { in: true, status: 'posted', url: 'https://youtube.com/shorts/x', next: 'answer comments', posted: new Date().toISOString().slice(0, 10) });
+    assert.deepEqual(row, { in: true, status: 'posted', url: 'https://youtube.com/shorts/x', next: 'answer comments', posted: new Date().toLocaleDateString('en-CA') });
     assert.deepEqual((await (await k.req('/api/plan/demo')).json()).channels['youtube-shorts'], row);
     assert.equal((await patch('youtube-shorts', { next: '' })).status, 200);
     assert.equal((await (await k.req('/api/plan/demo')).json()).channels['youtube-shorts'].next, undefined);
@@ -516,7 +516,7 @@ test('status check: a showing listing goes live, a 403 only records the date', a
     const r = await (await k.req('/api/status-check', { method: 'POST', headers: { 'content-type': 'application/json', origin: k.base }, body: '{}' })).json();
     assert.deepEqual(r, { checked: 2, live: ['demo/a'] });
     const ch = (await (await k.req('/api/plan/demo')).json()).channels;
-    const day = new Date().toISOString().slice(0, 10);
+    const day = new Date().toLocaleDateString('en-CA');
     assert.deepEqual([ch.a.status, ch.a.posted, ch.a.checked], ['live', day, day]);
     assert.deepEqual([ch.b.status, ch.b.posted, ch.b.checked], ['submitted', '2026-01-01', day]);
     assert.equal(ch.c.checked, undefined);

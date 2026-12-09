@@ -622,6 +622,12 @@ After every status change (draft, signed-up, submitted, posted, live, rejected),
 Statuses: ${[...STATUSES].join(', ')}. The dashboard updates plan.json and shows it at once.
 If the report command fails, edit this channel's row in apps/${app}/plan.json yourself (status, url, posted, next) and tell the owner you did.
 A change that also touches other channels' listings (shared text, competitors, links) is not your TODO: message the parent session (named in AGENTS.md) with the change and where the shared data lives.
+
+## 6. Hand off and close
+
+Once it is submitted or posted and the owner has nothing left to do here, do not wait for the review in this tab.
+Report it with the "next" text saying what to watch for, such as "Watch for the approval email from macbase.app". A cheap watcher checks submitted rows and sets them live or rejected.
+Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE"\` when that variable is set, else tell the owner this tab can be closed.
 `;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'PROMPT.md'), prompt);
