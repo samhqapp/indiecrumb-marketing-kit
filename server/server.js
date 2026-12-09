@@ -763,7 +763,7 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
     let m0;
     try {
       if (p.startsWith('/files/apps/')) {
-        const pv = p.match(/^\/files\/apps\/([a-z0-9-]+)\/channels\/([a-z0-9-]+)\/(preview\.(?:png|jpe?g|webp|gif))$/);
+        const pv = p.match(/^\/files\/apps\/([a-z0-9-]+)\/channels\/([a-z0-9-]+)\/(preview\.(?:png|jpe?g|webp|gif|mp4))$/);
         if (pv) return serveFile(res, path.join(appsDir, pv[1], 'channels', pv[2]), pv[3]);
         const m = p.match(/^\/files\/apps\/([a-z0-9-]+)\/assets\/(.+)$/);
         return m ? serveFile(res, path.join(appsDir, m[1], 'assets'), m[2]) : send(res, 404, { error: 'not found' });

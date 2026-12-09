@@ -258,7 +258,7 @@ function Draft({ app, id, d }) {
   if (!d) return <div className="draft muted">The agent writes the post. Click Do it for me.</div>;
   return (
     <div className="draft">
-      {d.image && <img className="draft-img" src={d.image} alt="" />}
+      {d.image && (/\.mp4(\?|$)/.test(d.image) ? <video className="draft-img" src={d.image} muted loop controls playsInline /> : <img className="draft-img" src={d.image} alt="" />)}
       <div className="draft-text">
         {d.title && <div className="draft-title">{d.title}</div>}
         {d.lines.map((l, i) => <div className="draft-line" key={i}>{l}</div>)}
