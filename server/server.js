@@ -290,7 +290,8 @@ export function readDraft(root, app, id) {
     }
   }
   const lines = body.split(/\r?\n/).map((l) => l.replace(/\*\*|__/g, '').trim()).filter(Boolean).slice(0, 3);
-  return { title, lines, file: rel || null, folder: rel ? path.dirname(rel) : dir, image: image && `/files/${dir}/${image}` };
+  const approvable = sched.readApproved(root, app, id);
+  return { title, lines, file: rel || null, folder: rel ? path.dirname(rel) : dir, image: image && `/files/${dir}/${image}`, sha: approvable == null ? null : sched.sha(approvable) };
 }
 
 // The kit's own procedure, for folders whose AGENTS.md predates a section (the "Ask AI to match" prompt names it).
@@ -898,15 +899,17 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
       // Approve: freezes the post text (sha256 of post.md); a scheduled post only goes out with that exact text.
       // Schedule: one Orca automation at the channel's best time (or 2nd/3rd); off removes it.
       if ((p === '/api/approve' || p === '/api/schedule') && req.method === 'POST') {
-        const { app, channel: id, on = true, rank = 'best' } = await readBody(req);
+        const { app, channel: id, on = true, rank = 'best', sha: shown } = await readBody(req);
         if (!appIds().includes(app)) return send(res, 404, { error: 'unknown app' });
         const ch = ID.test(String(id || '')) && channelById(id);
         if (!ch) return send(res, 404, { error: 'unknown channel' });
-        const post = sched.readDraftText(root, app, id);
+        const post = sched.readApproved(root, app, id);
         const plan = readPlan(app);
         const row = { ...(plan.channels?.[id] || { in: true }) };
         if (p === '/api/approve') {
           if (on && post == null) return send(res, 400, { error: 'No post text yet. Let the agent write the post first.' });
+          // The owner approves what the card showed: the client sends that sha, and a file changed since is refused.
+          if (on && shown !== sched.sha(post)) return send(res, 409, { error: 'The post changed since this page loaded. Look at it again, then approve.' });
           if (on) row.approved = { sha: sched.sha(post), at: new Date().toISOString() };
           else delete row.approved;
         } else {
@@ -916,8 +919,9 @@ Then close this tab: run \`orca terminal close --terminal "$ORCA_TERMINAL_HANDLE
             if (why) return send(res, 400, { error: `Cannot schedule: ${why}.` });
             if (!['best', 'backup', 'third'].includes(rank)) return send(res, 400, { error: 'rank must be best, backup or third' });
             const a = prepareAgent(app, id);
-            const prompt = sched.scheduledPrompt({ app, id, name: ch.name, rel: a.dir, file: sched.draftPath(root, app, id), kit: KIT_BIN });
-            row.schedule = { ...(await postJob({ app, id, name: ch.name, root, slot: ch.best_time?.[rank], prompt, kit: KIT_BIN })), rank };
+            const prompt = sched.scheduledPrompt({ app, id, rel: a.dir, file: sched.draftPath(root, app, id), kit: KIT_BIN });
+            const promptSha = sched.sha(sched.readText(sched.promptFile(root, app, id)) ?? '');
+            row.schedule = { ...(await postJob({ app, id, root, slot: ch.best_time?.[rank], prompt, kit: KIT_BIN })), rank, prompt: promptSha };
           }
         }
         const fresh = readPlan(app); // re-read: an agent may have reported while orca ran

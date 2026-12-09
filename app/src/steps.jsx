@@ -325,7 +325,7 @@ function useNow() {
 export const slotsOf = (ch, now) => RANKS.map(([k, label]) => ({ label, slot: ch.best_time?.[k], w: nextWindow(ch.best_time?.[k], now) })).filter((x) => x.w);
 // Approve the post text, then let an Orca job post it at the best time while the owner is away.
 // The job posts only this exact text (the server keeps its sha256) and only if the row is not done yet.
-function AutoPost({ app, id, ch, row }) {
+function AutoPost({ app, id, ch, row, d }) {
   const qc = useQueryClient();
   const now = useNow();
   const [err, setErr] = useState('');
@@ -335,7 +335,7 @@ function AutoPost({ app, id, ch, row }) {
   return (
     <div className="autopost">
       {!row.approved
-        ? <button type="button" className="btn small" onClick={() => run(() => local.approve(app, id, true))} title="Freezes this post text. A scheduled post only goes out with exactly this text.">Approve post</button>
+        ? <button type="button" className="btn small" onClick={() => run(() => local.approve(app, id, true, d.sha))} title="Freezes this post text. A scheduled post only goes out with exactly this text.">Approve post</button>
         : <span className="ap-ok">Approved <button type="button" className="link-btn" onClick={() => run(() => local.approve(app, id, false).then(() => s && local.schedule(app, id, false)))}>Undo</button></span>}
       {row.approved && !s && <button type="button" className="btn small" onClick={() => run(() => local.schedule(app, id, true, 'best'))} title="An Orca tab opens at that time and posts the approved text, then reports back.">Post at best time</button>}
       {s && <span className="ap-when">Posts by itself {w ? <><span className="bt-day" data-near={nearness(w.start, now)}>{wday(w.start)}</span> {hm(w.start)} · {until(w, now)}</> : 'at the next slot'} <button type="button" className="link-btn" onClick={() => run(() => local.schedule(app, id, false))}>Cancel</button></span>}
@@ -445,7 +445,7 @@ export function PlanStep({ app, plan }) {
           <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
         </div>
         <Draft app={app} id={id} d={drafts[id]} />
-        {!DONE.has(row.status) && drafts[id] && <AutoPost app={app} id={id} ch={ch} row={row} />}
+        {!DONE.has(row.status) && drafts[id] && <AutoPost app={app} id={id} ch={ch} row={row} d={drafts[id]} />}
         {!DONE.has(row.status) && <AccountBox ch={ch} />}
         <Issues items={checks[id]} />
       </div>
