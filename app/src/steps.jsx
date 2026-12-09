@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { local, useAccounts, useAssets, useChannels, useChecks, useDrafts, useKitState, useMatch, useSavePlan, useTrack } from './data.js';
@@ -285,25 +285,69 @@ function Checked({ row }) {
 
 // Done cards (submitted, posted, live) sort after open ones, so the next job is on top.
 const DONE = new Set(['submitted', 'posted', 'live']);
-// The researched best slot (channels.json best_time, given in UTC), shown in the viewer's own time zone.
+// The researched slots (channels.json best_time: best, backup, third, in UTC), shown in the viewer's own time
+// zone with how long until each one opens. Hover or focus the pill for all three and the reasons.
 const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-function BestTime({ ch, row }) {
-  const b = ch.best_time?.best;
-  const m = /^(\d\d):(\d\d)-(\d\d):(\d\d)$/.exec(b?.utc || '');
-  if (!m || submittedOrDone(row)) return null;
-  const at = (day, h, mi) => new Date(Date.UTC(2026, 0, 4 + WD.indexOf(day), +h, +mi)); // Jan 4 2026 is a Sunday
-  const t = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const days = (b.days || []).filter((d) => WD.includes(d));
-  if (!days.length) return null;
-  const s = days.map((d) => at(d, m[1], m[2]));
-  const label = `Best: ${s.map((d) => d.toLocaleDateString([], { weekday: 'short' })).join('/')} ${t(s[0])}-${t(at(days[0], m[3], m[4]))}`;
-  const tip = [ch.best_time.why, ch.best_time.avoid && `Avoid: ${ch.best_time.avoid}`, ch.best_time.rules && `Rules: ${ch.best_time.rules}`].filter(Boolean).join('\n');
-  return <span className="muted" title={tip}>{label}</span>;
+const RANKS = [['best', 'Best'], ['backup', '2nd'], ['third', '3rd']];
+// Next window of one slot: the soonest {start, end} for any of its days whose end is still ahead of now.
+function nextWindow(slot, now) {
+  const m = /^(\d\d):(\d\d)-(\d\d):(\d\d)$/.exec(slot?.utc || '');
+  if (!m) return null;
+  const len = ((+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2]) + 1440) % 1440 || 1440; // a window may cross midnight
+  let out = null;
+  for (const day of slot.days || []) {
+    const wd = WD.indexOf(day);
+    if (wd < 0) continue;
+    for (let k = -1; k <= 7; k++) {
+      const d = new Date(now); d.setUTCHours(+m[1], +m[2], 0, 0);
+      d.setUTCDate(d.getUTCDate() + ((wd - d.getUTCDay() + 7) % 7) + 7 * k);
+      const end = new Date(d.getTime() + len * 60000);
+      if (end > now) { if (!out || d < out.start) out = { start: d, end }; break; }
+    }
+  }
+  return out;
 }
-const submittedOrDone = (row) => row.status === 'submitted' || DONE.has(row.status);
+const hm = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const wday = (d) => d.toLocaleDateString([], { weekday: 'short' });
+function until(w, now) {
+  if (w.start <= now) return `open now, ${Math.ceil((w.end - now) / 60000)} min left`;
+  const min = Math.round((w.start - now) / 60000);
+  return min < 60 ? `in ${min} min` : min < 1440 ? `in ${Math.floor(min / 60)} h ${min % 60} min` : `in ${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`;
+}
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
+  return now;
+}
+export const slotsOf = (ch, now) => RANKS.map(([k, label]) => ({ label, slot: ch.best_time?.[k], w: nextWindow(ch.best_time?.[k], now) })).filter((x) => x.w);
+function BestTime({ ch, row }) {
+  const now = useNow();
+  const slots = slotsOf(ch, now);
+  if (!slots.length || DONE.has(row.status)) return null;
+  const soon = slots.find((x) => x.w.start <= now) || slots[0]; // the best slot, unless a lower one is open right now
+  const open = soon.w.start <= now;
+  const bt = ch.best_time;
+  return (
+    <span className="besttime" tabIndex={0} data-open={open || undefined}>
+      <span className="bt-when">{open ? `Post now${soon.label === 'Best' ? '' : ` (${soon.label} best)`}` : <>{soon.label === 'Best' ? 'Best' : soon.label + ' best'}: <span className="bt-day">{wday(soon.w.start)}</span> {hm(soon.w.start)}</>}</span>
+      <span className="bt-in">{until(soon.w, now)}</span>
+      <span className="bt-pop" role="tooltip">
+        {slots.map(({ label, slot, w }) => (
+          <span className="bt-row" key={label} data-on={w === soon.w || undefined}>
+            <b>{label}</b>
+            <span><span className="bt-day">{(slot.days || []).map((d) => wday(new Date(Date.UTC(2026, 0, 4 + WD.indexOf(d), 12)))).join(', ')}</span> {hm(w.start)}-{hm(w.end)}</span>
+            <span className="muted">{until(w, now)}</span>
+          </span>
+        ))}
+        {bt.why && <span className="bt-note">{bt.why}</span>}
+        {bt.avoid && <span className="bt-note"><b>Avoid</b> {bt.avoid}</span>}
+        {bt.rules && <span className="bt-note"><b>Rules</b> {bt.rules}</span>}
+      </span>
+    </span>
+  );
+}
 
 const doneTone = (row) => (row.status === 'submitted' ? 'amber' : DONE.has(row.status) ? 'green' : undefined);
-const openFirst = (list) => [...list].sort((a, b) => DONE.has(a.row.status) - DONE.has(b.row.status));
 
 // One agent per channel, in its own terminal tab. It checks for an earlier post, makes the assets, shows a
 // preview, guides the login, and reports the status back here. "Copy prompt" is the same start line for any agent.
@@ -341,59 +385,54 @@ function AgentButtons({ app, id, row, submit }) {
   );
 }
 
+// Plan order: open jobs first, by priority tier (P0 first), then by the soonest best-time window.
+// Submitted rows wait for review below them, then posted and live ones.
+const tierRank = (ch) => +(/^P(\d)$/.exec(ch.tier || '')?.[1] ?? 9);
+const doneRank = (row) => (row.status === 'submitted' ? 0 : 1);
+
 export function PlanStep({ app, plan }) {
   const { rows, focus, byId } = useJoined(plan);
   const { data: checks = {} } = useChecks(app);
   const { data: drafts = {} } = useDrafts(app);
   const save = useSavePlan(app);
-  const followers = openFirst(rows.filter((r) => !r.row.focus));
+  const now = useNow();
   const focusOpts = focus.map((f) => ({ id: f.id, label: f.ch.name }));
+  const soonest = (ch) => Math.min(...slotsOf(ch, now).map((x) => +x.w.start), Infinity);
+  const todo = rows.filter((r) => !DONE.has(r.row.status)).sort((a, b) => tierRank(a.ch) - tierRank(b.ch) || soonest(a.ch) - soonest(b.ch));
+  const done = rows.filter((r) => DONE.has(r.row.status)).sort((a, b) => doneRank(a.row) - doneRank(b.row) || tierRank(a.ch) - tierRank(b.ch));
+
+  const card = ({ id, ch, row }) => {
+    const follows = byId[row.follows] && plan.channels[row.follows]?.focus ? row.follows : focus[0]?.id;
+    return (
+      <div className="group card" key={id} data-done={doneTone(row)}>
+        <div className="card-head">
+          <span className="ch-name">{ch.name}</span>
+          {ch.tier && <span className="tier" title={TIERS[ch.tier]}>{ch.tier}</span>}
+          <StatusMenu id={id} ch={ch} row={row} save={save} />
+          <Checked row={row} />
+          <BestTime ch={ch} row={row} />
+          <span className="grow" />
+          {row.focus ? <span className="muted">Focus post</span> : focusOpts.length ? (
+            <>
+              <span className="muted">Follows</span>
+              <Menu label="Follows which focus post" value={follows} options={focusOpts} onChange={(v) => save(id, { follows: v })} />
+            </>
+          ) : <span className="muted">No focus post yet</span>}
+          <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
+        </div>
+        <Draft app={app} id={id} d={drafts[id]} />
+        <Issues items={checks[id]} />
+      </div>
+    );
+  };
 
   return (
     <>
-      <Section title="Focus posts" note="The channel agent writes each post. Every other channel follows one of these.">
-        {!focus.length && <div className="group"><div className="line muted">Star a ticked channel in step 1 to write its post here.</div></div>}
-        {openFirst(focus).map(({ id, ch, row }) => (
-          <div className="group card" key={id} data-done={doneTone(row)}>
-            <div className="card-head">
-              <span className="ch-name">{ch.name}</span>
-              <StatusMenu id={id} ch={ch} row={row} save={save} />
-              <Checked row={row} />
-              <BestTime ch={ch} row={row} />
-              <span className="grow" />
-              <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
-            </div>
-            <Draft app={app} id={id} d={drafts[id]} />
-            <Issues items={checks[id]} />
-          </div>
-        ))}
+      <Section title="Next up" note="Highest priority first, then the soonest good time to post. Starred channels write the focus posts the others follow.">
+        {!todo.length && <div className="group"><div className="line muted">Nothing left to post. Tick more channels in step 1.</div></div>}
+        {todo.map(card)}
       </Section>
-      <Section title="Following a focus post" note="Same post and assets, with these changes">
-        {!followers.length && <div className="group"><div className="line muted">Tick more channels in step 1. They show up here with their changes.</div></div>}
-        {followers.map(({ id, ch, row }) => {
-          const follows = byId[row.follows] && plan.channels[row.follows]?.focus ? row.follows : focus[0]?.id;
-          return (
-            <div className="group card" key={id} data-done={doneTone(row)}>
-              <div className="card-head">
-                <span className="ch-name">{ch.name}</span>
-                <StatusMenu id={id} ch={ch} row={row} save={save} />
-                <Checked row={row} />
-                <BestTime ch={ch} row={row} />
-                <span className="grow" />
-                {focusOpts.length ? (
-                  <>
-                    <span className="muted">Follows</span>
-                    <Menu label="Follows which focus post" value={follows} options={focusOpts} onChange={(v) => save(id, { follows: v })} />
-                  </>
-                ) : <span className="muted">No focus post yet</span>}
-                <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
-              </div>
-              <Draft app={app} id={id} d={drafts[id]} />
-              <Issues items={checks[id]} />
-            </div>
-          );
-        })}
-      </Section>
+      {done.length > 0 && <Section title="Submitted and posted" note="Waiting for review first, then the ones that are out.">{done.map(card)}</Section>}
     </>
   );
 }
