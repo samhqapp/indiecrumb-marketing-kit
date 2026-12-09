@@ -285,6 +285,23 @@ function Checked({ row }) {
 
 // Done cards (submitted, posted, live) sort after open ones, so the next job is on top.
 const DONE = new Set(['submitted', 'posted', 'live']);
+// The researched best slot (channels.json best_time, given in UTC), shown in the viewer's own time zone.
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function BestTime({ ch, row }) {
+  const b = ch.best_time?.best;
+  const m = /^(\d\d):(\d\d)-(\d\d):(\d\d)$/.exec(b?.utc || '');
+  if (!m || submittedOrDone(row)) return null;
+  const at = (day, h, mi) => new Date(Date.UTC(2026, 0, 4 + WD.indexOf(day), +h, +mi)); // Jan 4 2026 is a Sunday
+  const t = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const days = (b.days || []).filter((d) => WD.includes(d));
+  if (!days.length) return null;
+  const s = days.map((d) => at(d, m[1], m[2]));
+  const label = `Best: ${s.map((d) => d.toLocaleDateString([], { weekday: 'short' })).join('/')} ${t(s[0])}-${t(at(days[0], m[3], m[4]))}`;
+  const tip = [ch.best_time.why, ch.best_time.avoid && `Avoid: ${ch.best_time.avoid}`, ch.best_time.rules && `Rules: ${ch.best_time.rules}`].filter(Boolean).join('\n');
+  return <span className="muted" title={tip}>{label}</span>;
+}
+const submittedOrDone = (row) => row.status === 'submitted' || DONE.has(row.status);
+
 const doneTone = (row) => (row.status === 'submitted' ? 'amber' : DONE.has(row.status) ? 'green' : undefined);
 const openFirst = (list) => [...list].sort((a, b) => DONE.has(a.row.status) - DONE.has(b.row.status));
 
@@ -342,6 +359,7 @@ export function PlanStep({ app, plan }) {
               <span className="ch-name">{ch.name}</span>
               <StatusMenu id={id} ch={ch} row={row} save={save} />
               <Checked row={row} />
+              <BestTime ch={ch} row={row} />
               <span className="grow" />
               <AgentButtons app={app} id={id} row={row} submit={<SubmitLink ch={ch} issues={checks[id]} />} />
             </div>
@@ -360,6 +378,7 @@ export function PlanStep({ app, plan }) {
                 <span className="ch-name">{ch.name}</span>
                 <StatusMenu id={id} ch={ch} row={row} save={save} />
                 <Checked row={row} />
+                <BestTime ch={ch} row={row} />
                 <span className="grow" />
                 {focusOpts.length ? (
                   <>
