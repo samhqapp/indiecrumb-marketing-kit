@@ -18,4 +18,8 @@ test('dueReason: posts only the approved, unchanged text, never twice', () => {
   assert.match(dueReason({ ...row, status: 'posted' }, text), /already posted/);
   assert.match(dueReason(row, null), /no post file/);
   assert.match(dueReason({ ...row, in: false }, text), /not in the plan/);
+  const sch = { ...row, schedule: { prompt: sha('P') } };
+  assert.equal(dueReason(sch, text, 'P'), '');
+  assert.match(dueReason(sch, text, 'P edited'), /PROMPT\.md changed/);
+  assert.match(dueReason(sch, text, null), /PROMPT\.md changed/);
 });

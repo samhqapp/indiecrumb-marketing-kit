@@ -498,6 +498,8 @@ test('drafts: post.md first, an agent .js read as text, preview image served', a
     fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'channels', 'a', 'preview.png'), 'png');
     fs.writeFileSync(path.join(k.root, 'apps', 'demo', 'posts', 'b.js'), "export default {\n  author: { name: 'me' },\n  title: 'Bee',\n  body: `First\n\nSecond`,\n  x: process.exit(1),\n};");
     const d = await (await k.req('/api/drafts/demo')).json();
+    assert.match(d.a.sha, /^[0-9a-f]{64}$/, 'sha of text + preview, sent back on approve');
+    delete d.a.sha;
     assert.deepEqual(d.a, { title: 'Hello', lines: ['Line one', 'Line two'], file: 'apps/demo/channels/a/post.md', folder: 'apps/demo/channels/a', image: '/files/apps/demo/channels/a/preview.png' });
     assert.deepEqual(d.b.lines, ['First', 'Second']);
     assert.equal(d.b.title, 'Bee');
@@ -592,11 +594,17 @@ test('scheduled post: approve freezes the text, schedule makes one job, an edit 
     assert.equal((await call('/api/approve', {})).status, 400, 'no post text yet');
     fs.writeFileSync(post, 'Title\nBody\n');
     assert.equal((await call('/api/schedule', {})).status, 400, 'not approved yet');
-    assert.equal((await call('/api/approve', {})).status, 200);
+    const shown = (await (await k.req('/api/drafts/deck')).json())['r-test'].sha;
+    assert.equal((await call('/api/approve', { sha: 'stale' })).status, 409, 'approve only what the page showed');
+    assert.equal((await call('/api/approve', { sha: shown })).status, 200);
+    fs.writeFileSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.png'), 'img');
+    assert.equal((await call('/api/schedule', {})).status, 400, 'a new preview image needs a new approval');
+    fs.rmSync(path.join(k.root, 'apps', 'deck', 'channels', 'r-test', 'preview.png'));
     const s = await (await call('/api/schedule', {})).json();
     assert.equal(s.schedule.id, 'job1');
     assert.equal(jobs[0].slot.utc, '14:00-16:00');
     assert.match(jobs[0].prompt, /node '.*kit\.js' due deck r-test/);
+    assert.doesNotMatch(jobs[0].prompt, /r\/test/, 'no free-text channel name in the prompt');
     fs.writeFileSync(post, 'Title\nBody changed\n');
     assert.equal((await call('/api/schedule', {})).status, 400, 'text changed after approval');
     assert.deepEqual(jobs[1], { removed: 'job1' }, 'the old job goes before the refused re-schedule');
