@@ -7,6 +7,7 @@ import { Menu, Scroll } from './ui.jsx';
 import { ChannelsStep, PlanStep, TrackStep, AssetsStep } from './steps.jsx';
 import { GalleryStep } from './tools.jsx';
 import './styles.css';
+import logo from './indiecrumb.svg';
 
 const STEPS = [
   { id: 'channels', n: '1', label: 'Channels' },
@@ -62,6 +63,7 @@ function Sidebar() {
   const { appId } = useParams({ strict: false });
   return (
     <aside className="sidebar">
+      <div className="brand"><img src={logo} alt="" /><span>IndieCrumb</span><span className="brand-sub">Marketing</span></div>
       <div className="side-head">Apps</div>
       <Scroll className="side-scroll">
         <nav className="src-list">
