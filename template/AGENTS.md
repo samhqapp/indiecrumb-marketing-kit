@@ -2,7 +2,9 @@
 
 This folder holds the marketing plan for one maker's apps: where to post, each place's rules, what is
 posted, and what is next. You are the coding agent (Claude Code, Codex, Cursor, Copilot, Gemini CLI or
-similar). Work from the files here. The user makes the choices and clicks every Submit or Post button.
+similar). Work from the files here. Ask questions and prep drafts in bulk beforehand so the user approves
+everything upfront; for unscheduled posts the user clicks Submit or Post, while owner-approved scheduled
+posts submit automatically.
 
 ```text
 AGENTS.md                this file: the procedure
@@ -97,7 +99,7 @@ function writeAndPost(app, channel, plan, mode) {
   }
 
   saveDraft(`apps/${app}/channels/${channel.id}/post.md`, "preview.png"); // title on first line, then body; Plan step shows both (user never types the post)
-  waitForUserOk();
+  getBulkUserApprovalBeforehand(); // ask questions and prep everything at once upfront so scheduled posts fire without re-asking
   openAndFillForm(channel.submit_url, { assets: true, links: trackedLink(app, channel) }); // every link is `<site>?ref=<channel id>`
 
   if (mode === "ownerApprovedScheduledPost") {
@@ -225,7 +227,8 @@ Online-only features (summaries, counts across channels, scores, the inbox) neve
 
 - Before any work on a channel, check whether we already posted there (`plan.json` status and url, and
   the live channel or profile). Never post twice.
-- The user clicks every Submit and Post. You fill forms; you never send them.
+- Ask and prep posts in bulk beforehand so approvals happen upfront. For unscheduled posts, fill the form
+  and let the user click Submit or Post; owner-approved scheduled posts submit automatically.
 - Never read, print, or commit `.indiecrumb/key`. It is in `.gitignore`.
 - One fact per rule line in `channels.json`, with the source URL and the date checked.
 - Keep files in the current state. Git keeps the history.
