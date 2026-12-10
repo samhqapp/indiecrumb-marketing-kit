@@ -58,23 +58,20 @@ Never change `plan.json` in this step: the user picks.
 
 ```javascript
 function matchVerdict(app, channel) {
-  if (!channel.checked) return capAt("long-shot", { noteInWhy: "checked is empty" });
+  let result;
   if (selfPromoBanned(channel) || paidOnlyNoClearPayoff(channel) || wrongTopic(app, channel) || rulesExcludeApp(app, channel)) {
-    return { verdict: "skip", score: "0-29" }; // e.g. Windows sub for a Mac app, open source only, free apps only
+    result = { verdict: "skip", score: "0-29" }; // e.g. Windows sub for a Mac app, open source only, free apps only
+  } else if (audienceWantsExactApp(app, channel) && rulesAllowAsIs(app, channel)) {
+    result = { verdict: "great", score: "80-100" };
+  } else if (fairFitOrGreatWithSmallChanges(app, channel)) {
+    result = { verdict: "good", score: "60-79" }; // small changes: flair, title format, a link in a comment
+  } else {
+    result = { verdict: "long-shot", score: "30-59" }; // loose fit, strict or unclear rules, paid step, karma, or older account
   }
-  if (audienceWantsExactApp(app, channel) && rulesAllowAsIs(app, channel)) {
-    return { verdict: "great", score: "80-100" };
-  }
-  if (fairFitOrGreatWithSmallChanges(app, channel)) {
-    return { verdict: "good", score: "60-79" }; // small changes: flair, title format, a link in a comment
-  }
-  return { verdict: "long-shot", score: "30-59" }; // loose fit, strict or unclear rules, paid step, karma, or older account
+  if (!channel.checked) return capAt(result, "long-shot", { noteInWhy: "checked is empty" });
+  return result;
 }
 ```
-
-**Notes & References**
-- Use channel rules as written; never guess a rule.
-- When `checked` is empty, always state that in `why` and give at most `long-shot`.
 
 3. `why` is one plain line a 5-year-old gets: "Mac users who want a better Activity Monitor hang out here."
    `changes` lists what the user must change to post there, in plain lines ("Use the flair Developer
@@ -94,34 +91,31 @@ Run it again when the app, its site, or `channels.json` changes.
 
 ```javascript
 function writeAndPost(app, channel, plan, mode) {
-  if (alreadyPosted(plan.row, channel.liveProfile)) return stop(); // never post twice; sibling channel (e.g. YouTube video vs Shorts) is its own row
+  if (alreadyPosted(plan.row.status, plan.row.url, channel.liveProfile)) return stop(); // never post twice; check live profile (e.g. app's own YouTube channel); sibling channel (e.g. YouTube video vs Shorts) is its own row
   if (!channel.checked || olderThanDays(channel.checked, 30)) {
-    rereadRulesPageAndUpdate(channel); // never guess a rule
+    rereadRulesPageAndUpdate(channel); // update entry and `checked` date; never guess a rule
   }
 
-  saveDraft(`apps/${app}/channels/${channel.id}/post.md`, "preview.png"); // title on first line, then body; Plan step shows both
+  saveDraft(`apps/${app}/channels/${channel.id}/post.md`, "preview.png"); // title on first line, then body; Plan step shows both (user never types the post)
   waitForUserOk();
-  openAndFillForm(channel.submit_url, { assets: true, links: trackedLink(app, channel) });
+  openAndFillForm(channel.submit_url, { assets: true, links: trackedLink(app, channel) }); // every link is `<site>?ref=<channel id>`
 
   if (mode === "ownerApprovedScheduledPost") {
-    if (channel.isReddit) return postOnceByHandPacedBrowserSteps(); // ONLY Reddit exception; never comment, vote, or post unapproved
-    return submitApprovedScheduledPost();
+    if (channel.isReddit) postOnceByHandPacedBrowserSteps(); // ONLY Reddit exception; never comment, vote, or post unapproved
+    else submitApprovedScheduledPost();
+  } else {
+    waitForUserToSubmit(); // stop at the filled form; user reads it and clicks Submit or Post (never click it yourself)
   }
-  // default: stop at the filled form; user reads it and clicks Submit or Post (never click it yourself)
-  waitForUserToSubmit();
 
   if (channel.isDirectory) {
     return trackDirectoryRow({ states: ["signed-up", "submitted", "live", "rejected"], url: listingPage, posted: sentOrLiveDate });
   }
-  return updateRow({ status: "posted", url: postLink, posted: today, due: nextStepDay }); // dashboard sends desktop alert on `due` while open
+  return updateRow({ status: "posted", url: postLink, posted: today, due: nextStepDay }); // e.g. "answer comments" tomorrow; dashboard sends desktop alert on `due` while open
 }
 ```
 
 **Notes & References**
-- Check both `plan.json` (`status` and `url`) and the live channel or profile itself (for example the app's own YouTube channel) before starting work.
-- The user never types the post: saving `post.md` and `preview.png` puts both in the Plan step.
-- Reddit bans automated posting outside its API, and one ban can end the account. Never post, comment, or vote on Reddit on your own; the sole exception is a scheduled post whose exact text the owner approved in the dashboard (see "Channel agents").
-- Every link you post or submit is the tracked link (`<site>?ref=<channel id>`). Set `due` to the day of the next step (for example "answer comments" tomorrow).
+- Reddit bans automated posting outside its API, and one ban can end the account; see "Channel agents" for the owner-approved scheduled-post exception.
 
 ## Log in to a channel
 
@@ -150,11 +144,12 @@ function logInToChannel(channel, login, env) {
 
 **Notes & References**
 - For Reddit, use the separate marketing Reddit account for everything not marked `main: true`.
-- Optional KeePassXC (`create-indiecrumb-marketing keepass` makes the vault): vault path is `INDIECRUMB_VAULT` or `.indiecrumb/vault.kdbx`. The kit keeps passwords under `IndieCrumb Marketing/<channel>/<login id>` and touches no other group; `accounts.json` then holds no password, only `kdbx: true` (or `passkey: true` when passkeys stay in KeePassXC and its browser extension).
+- Optional KeePassXC (`create-indiecrumb-marketing keepass` makes the vault at `INDIECRUMB_VAULT` or `.indiecrumb/vault.kdbx`): touches no other group; `accounts.json` then holds no password, only `kdbx: true` or `passkey: true`.
 
 ## Channel agents
 
-The Plan step's "Do it for me" button gives each channel its own agent in its own terminal tab. The kit writes
+The Plan step's "Do it for me" button gives each channel its own agent in its own terminal tab (an Orca tab
+when the dashboard runs inside Orca, else a new Terminal window). The kit writes
 `apps/<app>/channels/<channel>/PROMPT.md` and the agent starts from it. "Copy prompt" copies the same
 start line for any other agent. The agent saves its final post as `post.md` (and `preview.png`) in that
 folder, so the Plan card shows it. When the channel's work is done (or a step changes), the agent reports back:
@@ -164,13 +159,9 @@ node <kit>/bin/kit.js report <app> <channel> <status> [url] [next]
 ```
 
 That calls the running dashboard (address and a report token for that one channel in `apps/<app>/channels/<channel>/.report.json`), which writes `plan.json`
-and the dashboard shows it within a second.
+and the dashboard shows it within a second. If the report command fails, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
 
 ```javascript
-function launchChannelAgentTerminal(dashboard) {
-  return dashboard.runningInsideOrca ? openOrcaTab() : openNewTerminalWindow();
-}
-
 function runScheduledPost(app, channel, row) {
   // approve only after the owner said OK to that exact text; never on your own
   const dueOk = run(`node <kit>/bin/kit.js due ${app} ${channel}`); // Orca precheck, and agent runs it again first
@@ -181,40 +172,28 @@ function runScheduledPost(app, channel, row) {
   }
   if (!dueOk || row.isDone) return skipRun();
   postApprovedText(app, channel);
-  const ok = run(`node <kit>/bin/kit.js report ${app} ${channel} posted [url] [next]`); // removes the Orca automation
-  if (!ok) {
-    editPlanJsonRowDirectly(row, ["status", "url", "posted", "next"]);
-    tellOwnerEditedDirectly();
-  }
-}
-
-function pollSubmittedDirectory(row) { // every 6 hours for a `submitted` row with a listing `url`
-  if (listingPageShows(row.url)) moveRowTo("live");
+  run(`node <kit>/bin/kit.js report ${app} ${channel} posted [url] [next]`); // removes the Orca automation
 }
 ```
 
 **Notes & References**
 - "Approve post" saves the sha256 of the draft text in the row (`approved`).
 - "Post at best time" makes one Orca automation (`schedule`) at the channel's best time, in UTC, with the window length as its missed-run grace. Orca waits for free.
-- If `kit.js report` fails for any channel update, edit the row in `plan.json` yourself (`status`, `url`, `posted`, `next`) and tell the owner you did.
+- A `submitted` row with a listing `url` is checked every 6 hours: when the page shows, it moves to `live` by itself.
 
 ## Browser
 
-```javascript
-function chooseBrowserTool(user) {
-  if (!user.hasBrowserTool || formsKeepAskingForLogins()) {
-    suggestEgoLite({ oneLineSummary: true, url: "https://lite.ego.app/" });
-    return waitForInstallAndOnboarding();
-  }
-  return useExistingBrowserTool(user); // Ego Lite (best fit), Claude in Chrome, Playwright MCP, or Codex computer use
-}
-```
+Use whatever browser tool you already have. Known tools:
 
-**Notes & References**
-- **Ego Lite (best fit)**: a free Chromium browser built for agents. It uses the user's own logins in a separate space, so forms open already signed in. Download: https://lite.ego.app/ (macOS, Windows; source: https://github.com/citrolabs/ego-lite). After install, the user finishes onboarding once.
-- **Claude in Chrome**: the Claude browser extension in the user's Chrome.
-- **Playwright MCP**: `npx @playwright/mcp@latest` as an MCP server. It starts a clean browser with no logins.
-- **Codex computer use**: Codex's own browser and screen control.
+- Ego Lite (best fit): a free Chromium browser built for agents. It uses the user's own logins in a
+  separate space, so forms open already signed in. Download: https://lite.ego.app/ (macOS, Windows;
+  source: https://github.com/citrolabs/ego-lite). After install, the user finishes onboarding once.
+- Claude in Chrome: the Claude browser extension in the user's Chrome.
+- Playwright MCP: `npx @playwright/mcp@latest` as an MCP server. It starts a clean browser with no logins.
+- Codex computer use: Codex's own browser and screen control.
+
+If the user has none of these, or the forms keep asking for logins, strongly suggest Ego Lite: say what it
+does in one line, give the download link, and wait while the user installs it and finishes onboarding.
 
 ## Plan file shape
 
